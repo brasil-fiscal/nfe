@@ -1,5 +1,7 @@
 import { DanfeData } from './xml-parser';
-import { encodeCode128C, getBarcodeWidth } from './barcode128';
+import { formatCnpj } from '@brasil-fiscal/core';
+import { encodeChaveAcesso, getBarcodeWidth } from './barcode128';
+import { formatarChave } from '@nfe/shared/helpers/documento';
 import { NFeError } from '@nfe/shared/errors/NFeError';
 
 interface PdfDoc {
@@ -165,7 +167,7 @@ export class DanfeGenerator {
     doc.fontSize(FS).font('Helvetica-Bold');
     doc.text('CHAVE DE ACESSO', x3 + P, y + 38, {});
     doc.fontSize(F).font('Helvetica');
-    const chave = d.chaveAcesso.replace(/(\d{4})/g, '$1 ').trim();
+    const chave = formatarChave(d.chaveAcesso);
     doc.text(chave, x3 + P, y + 48, { width: c3 - P * 2 });
 
     doc.fontSize(FS).font('Helvetica');
@@ -597,7 +599,7 @@ export class DanfeGenerator {
   // === BARCODE ===
   private renderBarcode(doc: PdfDoc, chave: string, x: number, y: number, maxW: number, h: number): void {
     try {
-      const bars = encodeCode128C(chave);
+      const bars = encodeChaveAcesso(chave);
       const totalW = getBarcodeWidth(bars);
       const s = maxW / totalW;
       for (const bar of bars) {
@@ -647,7 +649,7 @@ export class DanfeGenerator {
   }
 
   private fmtDoc(doc: string): string {
-    if (doc.length === 14) return doc.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+    if (doc.length === 14) return formatCnpj(doc);
     if (doc.length === 11) return doc.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
     return doc;
   }

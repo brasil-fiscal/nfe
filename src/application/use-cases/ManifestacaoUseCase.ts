@@ -16,6 +16,7 @@ import {
   TipoManifestacao,
   ManifestacaoResult
 } from '@nfe/infra/sefaz/manifestacao-soap';
+import { CHAVE_ACESSO, CNPJ_FORMATO } from '@nfe/shared/helpers/documento';
 
 export type { ManifestacaoResult } from '@nfe/infra/sefaz/manifestacao-soap';
 export type { TipoManifestacao } from '@nfe/infra/sefaz/manifestacao-soap';
@@ -98,11 +99,11 @@ export class ManifestacaoUseCase {
   }
 
   private validate(tipo: TipoManifestacao, input: ManifestacaoInput): void {
-    if (!/^\d{44}$/.test(input.chaveAcesso)) {
-      throw new NFeError('Chave de acesso invalida: deve ter 44 digitos numericos');
+    if (!CHAVE_ACESSO.test(input.chaveAcesso)) {
+      throw new NFeError('Chave de acesso invalida: deve ter 44 posicoes');
     }
-    if (!/^\d{14}$/.test(input.cnpj)) {
-      throw new NFeError('CNPJ invalido: deve ter 14 digitos numericos');
+    if (!CNPJ_FORMATO.test(input.cnpj)) {
+      throw new NFeError('CNPJ invalido: deve ter 14 posicoes (12 letras maiusculas ou digitos + 2 DVs)');
     }
     if (requiresJustificativa(tipo) && (!input.justificativa || input.justificativa.length < 15)) {
       throw new NFeError('Justificativa deve ter no minimo 15 caracteres para este tipo de manifestacao');

@@ -14,6 +14,7 @@ import {
   parseConsultaResponse,
   SOAP_ACTIONS
 } from '@nfe/infra/sefaz/soap';
+import { CHAVE_ACESSO } from '@nfe/shared/helpers/documento';
 
 type ConsultDeps = {
   readonly certificate: CertificateProvider;
@@ -65,9 +66,9 @@ export class ConsultProtocolUseCase {
   }
 
   private validateChave(chave: string): void {
-    if (!/^\d{44}$/.test(chave)) {
+    if (!CHAVE_ACESSO.test(chave)) {
       throw new NFeError(
-        `Chave de acesso invalida: deve ter 44 digitos numericos, recebeu "${chave}"`
+        `Chave de acesso invalida: deve ter 44 posicoes, recebeu "${chave}"`
       );
     }
   }

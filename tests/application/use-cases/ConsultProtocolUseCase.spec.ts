@@ -114,7 +114,7 @@ describe('ConsultProtocolUseCase', () => {
       () => useCase.execute('123'),
       (err: unknown) => {
         assert.ok(err instanceof NFeError);
-        assert.ok(err.message.includes('44 digitos'));
+        assert.ok(err.message.includes('44 posicoes'));
         return true;
       }
     );

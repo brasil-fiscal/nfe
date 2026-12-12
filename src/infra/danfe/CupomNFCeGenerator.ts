@@ -1,5 +1,7 @@
 import { DanfeData } from './xml-parser';
 import { NFeError } from '@nfe/shared/errors/NFeError';
+import { formatCnpj } from '@brasil-fiscal/core';
+import { formatarChave } from '@nfe/shared/helpers/documento';
 
 type PdfDoc = {
   pipe(stream: NodeJS.WritableStream): PdfDoc;
@@ -258,7 +260,7 @@ export class CupomNFCeGenerator {
     }
 
     doc.font('Helvetica').fontSize(5);
-    const chaveFormatada = (d.chaveAcesso || '').replace(/(\d{4})/g, '$1 ').trim();
+    const chaveFormatada = formatarChave(d.chaveAcesso || '');
     doc.text(chaveFormatada, M, y, { width: W, align: 'center' });
     y += LHS + 2;
 
@@ -367,12 +369,7 @@ export class CupomNFCeGenerator {
   }
 
   private fmtDoc(doc: string): string {
-    if (doc.length === 14) {
-      return doc.replace(
-        /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
-        '$1.$2.$3/$4-$5'
-      );
-    }
+    if (doc.length === 14) return formatCnpj(doc);
     if (doc.length === 11) {
       return doc.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
     }

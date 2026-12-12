@@ -109,7 +109,7 @@ export class TransmitNFeUseCase {
     cIdToken: string,
     csc: string
   ): string {
-    const idMatch = signedXml.match(/Id="NFe(\d{44})"/);
+    const idMatch = signedXml.match(/Id="NFe([0-9A-Z]{44})"/);
     if (!idMatch) return signedXml;
 
     const chNFe = idMatch[1];

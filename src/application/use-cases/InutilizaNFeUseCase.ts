@@ -14,6 +14,7 @@ import {
   INUTILIZACAO_SOAP_ACTION,
   InutilizacaoResult
 } from '@nfe/infra/sefaz/evento-soap';
+import { CNPJ_FORMATO } from '@nfe/shared/helpers/documento';
 
 export type { InutilizacaoResult } from '@nfe/infra/sefaz/evento-soap';
 
@@ -87,8 +88,8 @@ export class InutilizaNFeUseCase {
   }
 
   private validate(input: InutilizaInput): void {
-    if (!/^\d{14}$/.test(input.cnpj)) {
-      throw new NFeError('CNPJ invalido: deve ter 14 digitos numericos');
+    if (!CNPJ_FORMATO.test(input.cnpj)) {
+      throw new NFeError('CNPJ invalido: deve ter 14 posicoes (12 letras maiusculas ou digitos + 2 DVs)');
     }
     if (!input.justificativa || input.justificativa.length < 15) {
       throw new NFeError('Justificativa deve ter no minimo 15 caracteres');

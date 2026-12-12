@@ -14,6 +14,7 @@ import {
   EVENTO_SOAP_ACTION,
   EventoResult
 } from '@nfe/infra/sefaz/evento-soap';
+import { CHAVE_ACESSO, CNPJ_FORMATO } from '@nfe/shared/helpers/documento';
 
 export type { EventoResult } from '@nfe/infra/sefaz/evento-soap';
 
@@ -79,11 +80,11 @@ export class CartaCorrecaoUseCase {
   }
 
   private validate(input: CartaCorrecaoInput): void {
-    if (!/^\d{44}$/.test(input.chaveAcesso)) {
-      throw new NFeError('Chave de acesso invalida: deve ter 44 digitos numericos');
+    if (!CHAVE_ACESSO.test(input.chaveAcesso)) {
+      throw new NFeError('Chave de acesso invalida: deve ter 44 posicoes');
     }
-    if (!/^\d{14}$/.test(input.cnpj)) {
-      throw new NFeError('CNPJ invalido: deve ter 14 digitos numericos');
+    if (!CNPJ_FORMATO.test(input.cnpj)) {
+      throw new NFeError('CNPJ invalido: deve ter 14 posicoes (12 letras maiusculas ou digitos + 2 DVs)');
     }
     if (!input.correcao || input.correcao.length < 15) {
       throw new NFeError('Texto da correcao deve ter no minimo 15 caracteres');

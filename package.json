@@ -77,7 +77,7 @@
     }
   },
   "dependencies": {
-    "@brasil-fiscal/core": "^1.6.0",
+    "@brasil-fiscal/core": "^1.7.0",
     "zod": "^4.3.6"
   }
 }

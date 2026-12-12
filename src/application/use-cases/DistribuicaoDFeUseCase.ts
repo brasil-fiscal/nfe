@@ -13,6 +13,7 @@ import {
   DISTRIBUICAO_SOAP_ACTION,
   DistribuicaoResult
 } from '@nfe/infra/sefaz/distribuicao-soap';
+import { CHAVE_ACESSO, CNPJ_FORMATO } from '@nfe/shared/helpers/documento';
 
 export type { DistribuicaoResult } from '@nfe/infra/sefaz/distribuicao-soap';
 export type { DFeDocument } from '@nfe/infra/sefaz/distribuicao-soap';
@@ -101,17 +102,17 @@ export class DistribuicaoDFeUseCase {
   }
 
   private validateCnpj(cnpj: string): void {
-    if (!/^\d{14}$/.test(cnpj)) {
+    if (!CNPJ_FORMATO.test(cnpj)) {
       throw new NFeError(
-        `CNPJ invalido: deve ter 14 digitos numericos, recebeu "${cnpj}"`
+        `CNPJ invalido: deve ter 14 posicoes (12 letras maiusculas ou digitos + 2 DVs), recebeu "${cnpj}"`
       );
     }
   }
 
   private validateChave(chave: string): void {
-    if (!/^\d{44}$/.test(chave)) {
+    if (!CHAVE_ACESSO.test(chave)) {
       throw new NFeError(
-        `Chave de acesso invalida: deve ter 44 digitos numericos, recebeu "${chave}"`
+        `Chave de acesso invalida: deve ter 44 posicoes, recebeu "${chave}"`
       );
     }
   }

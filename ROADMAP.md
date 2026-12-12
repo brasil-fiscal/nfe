@@ -355,7 +355,8 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 Funcionalidades planejadas sem fase definida.
 
 ### Outros documentos fiscais
-- `@brasil-fiscal/cte` — CTe (Conhecimento de Transporte Eletronico)
+- `@brasil-fiscal/cte` — CTe (Conhecimento de Transporte Eletronico): versao beta publicada
+  com o CT-e normal rodoviario; demais modais e eventos no [roadmap do cte](https://github.com/brasil-fiscal/cte/blob/main/ROADMAP.md)
 - `@brasil-fiscal/mdfe` — MDFe (Manifesto Eletronico de Documentos Fiscais)
 - `@brasil-fiscal/nfse` — NFSe (Nota Fiscal de Servico Eletronica) — Padrao Nacional (ADN), API REST
 

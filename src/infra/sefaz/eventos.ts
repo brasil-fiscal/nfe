@@ -984,18 +984,20 @@ export type AtorInteressadoInput = {
   readonly tipoAutor: 1 | 2 | 3;
   readonly cnpj?: string;
   readonly cpf?: string;
-  /** Permite ao transportador autorizar subcontratados (inclui o xCondUso). */
+  /**
+   * Permite ao transportador autorizar subcontratados (tpAutorizacao 1 + xCondUso).
+   * Default false (tpAutorizacao 0).
+   */
   readonly permiteSubcontratados?: boolean;
 };
 export function atorInteressado(i: AtorInteressadoInput, ctx: ContextoEvento): DetalheEvento {
   if (![1, 2, 3].includes(i.tipoAutor)) throw new NFeError('tpAutor: informe 1, 2 ou 3');
   if ((i.cnpj === undefined) === (i.cpf === undefined)) throw new NFeError('autXML: informe cnpj ou cpf');
   const doc = i.cnpj !== undefined ? t('CNPJ', cnpj(i.cnpj, 'autXML.CNPJ')) : t('CPF', digitos(i.cpf!, [11], 'autXML.CPF'));
+  // O XSD deixa tpAutorizacao opcional, mas o AN rejeita sem ele (827): vai sempre.
   const autorizacao =
-    i.permiteSubcontratados === undefined
-      ? ''
-      : t('tpAutorizacao', i.permiteSubcontratados ? '1' : '0') +
-        (i.permiteSubcontratados ? t('xCondUso', COND_USO_ATOR) : '');
+    t('tpAutorizacao', i.permiteSubcontratados ? '1' : '0') +
+    (i.permiteSubcontratados ? t('xCondUso', COND_USO_ATOR) : '');
   return detalhe(
     '110150',
     'Ator interessado na NF-e',

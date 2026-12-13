@@ -379,6 +379,11 @@ describe('Eventos — validações de entrada', () => {
     );
   });
 
+  it('ator interessado: tpAutorizacao sempre presente (AN rejeita sem ele, 827)', () => {
+    assert.ok(ev.atorInteressado({ tipoAutor: 1, cpf: '52998224725' }, ctx()).corpo.endsWith('</autXML><tpAutorizacao>0</tpAutorizacao>'));
+    assert.ok(ev.atorInteressado({ tipoAutor: 1, cpf: '52998224725', permiteSubcontratados: true }, ctx()).corpo.includes('<tpAutorizacao>1</tpAutorizacao><xCondUso>'));
+  });
+
   it('comprovante sem imagem nem hash: erro claro', () => {
     assert.throws(
       () => ev.comprovanteEntrega({ dataEntrega: new Date(), documentoRecebedor: '123', nomeRecebedor: 'Fulano' }, ctx()),

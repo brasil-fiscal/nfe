@@ -288,11 +288,13 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 
 **Objetivo:** Garantir que o sistema continue operando quando a SEFAZ estiver indisponivel.
 
-- [ ] Consulta Status SEFAZ (`NFeStatusServico4`) — verifica se os webservices estao operacionais *(use case no nfe, transport no core)*
-- [ ] Contingencia SVC-AN / SVC-RS — redireciona envio para webservices de contingencia nacionais, ajustando `tpEmis`, `dhCont` e `xJust` no XML
+- [x] Consulta Status SEFAZ (`NFeStatusServico4`) — `core.statusServico()`, NF-e, NFC-e e SVC
+- [x] Contingencia SVC-AN / SVC-RS — `tipoEmissao` 6/7 + `dataHoraContingencia`/`justificativaContingencia`
+      roteiam a transmissao (e a consulta pela chave) ao SVC da UF; tpEmis errado para a UF da erro
 - [x] EPEC para NFe mod55 (evento 110140) — `core.eventos.epec()`, no Ambiente Nacional
 - [x] EPEC para NFCe mod65 (SP) — mesmo metodo, roteado para o `RecepcaoEPEC` de SP
-- [ ] Consulta Recibo de Lote (`NFeRetAutorizacao4`) — resultado de lote assincrono (`indSinc=0`)
+- [x] Consulta Recibo de Lote (`NFeRetAutorizacao4`) — `sincrono: false` no core + `core.consultarRecibo()`,
+      com `nfeProc` das autorizadas; cStat 103 na transmissao devolve o recibo em vez de erro
 
 **Criterio de conclusao:** Sistema capaz de emitir NFe/NFC-e em contingencia quando SEFAZ esta fora.
 
@@ -304,10 +306,10 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 
 **Objetivo:** Implementar servicos auxiliares da SEFAZ que complementam o fluxo principal.
 
-- [ ] Gerenciamento de CSC (`CscNFCe`) — consultar (op=1), solicitar novo (op=2) e revogar (op=3) CSC de NFC-e
-- [ ] Consulta Cadastro (`NfeConsultaCadastro`) — dados de registro fiscal por CNPJ, IE ou CPF
+- [x] Gerenciamento de CSC (`CscNFCe`) — `core.gerenciarCsc()` (AM e GO; demais UFs so pelo portal)
+- [x] Consulta Cadastro (`NfeConsultaCadastro`) — `core.consultarCadastro()` por CNPJ, IE ou CPF
 - [x] Cancelamento por Substituicao (evento 110112) — cancela NFC-e referenciando a nova que substitui
-- [ ] Manifestacao em Lote — ate 20 eventos de manifestacao em um unico envio SOAP
+- [x] Manifestacao em Lote — `core.manifestar.lote()` e `core.eventos.lote()` (ate 20, resultado por evento)
 - [ ] Tabela cStat completa — codigos de retorno SEFAZ (100-999) com descricao e tipo (sucesso/erro) *(no core, compartilhado)*
 - [ ] Validacao de NFe recebida — verifica assinatura XML + consulta protocolo para detectar adulteracao
 
@@ -360,7 +362,8 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 - [x] Schemas zod cobrindo todos os campos das entidades
 - [x] finNFe 5 (nota de credito) e 6 (nota de debito)
 - [x] ECONF — Conciliacao Financeira (110750/110751): NF-e na SVRS, NFC-e na UF
-- [ ] Protocolacao de Eventos — gerar `procEventoNFe` e `procInutNFe` (juntar XML com retorno SEFAZ)
+- [x] Protocolacao — `xmlProtocolado` com `procEventoNFe` (cancelamento, CC-e, manifestacao, eventos),
+      `ProcInutNFe` (inutilizacao) e `nfeProc` na consulta de protocolo e de recibo
 
 **Criterio de conclusao:** Lib compativel com as NTs mais recentes.
 

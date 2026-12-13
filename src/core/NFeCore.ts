@@ -16,6 +16,21 @@ import { DistribuicaoDFeUseCase } from '@nfe/application/use-cases/DistribuicaoD
 import { ManifestacaoUseCase } from '@nfe/application/use-cases/ManifestacaoUseCase';
 import { GerarDanfeUseCase } from '@nfe/application/use-cases/GerarDanfeUseCase';
 import {
+  StatusServicoUseCase,
+  StatusServicoResult
+} from '@nfe/application/use-cases/StatusServicoUseCase';
+import {
+  ConsultaCadastroUseCase,
+  ConsultaCadastroInput,
+  ConsultaCadastroResult
+} from '@nfe/application/use-cases/ConsultaCadastroUseCase';
+import {
+  ConsultaReciboUseCase,
+  ConsultaReciboComProc
+} from '@nfe/application/use-cases/ConsultaReciboUseCase';
+import { CscUseCase, CscResult } from '@nfe/application/use-cases/CscUseCase';
+import type { LoteEventosResult } from '@nfe/application/use-cases/EventoUseCase';
+import {
   EventoUseCase,
   EventoBaseInput,
   EventoEnviado
@@ -54,6 +69,39 @@ export type NFeCoreConfig = {
    * 3 sem CSC. Emitente CPF usa sempre a 3.
    */
   readonly qrCodeVersao?: 2 | 3;
+  /**
+   * `false` transmite com indSinc=0: a SEFAZ devolve um recibo, consultado depois
+   * com `consultarRecibo`. Default: síncrono.
+   */
+  readonly sincrono?: boolean;
+};
+
+export type StatusServicoOpcoes = {
+  /** UF consultada. Default: a do core. */
+  readonly uf?: string;
+  readonly modelo?: '55' | '65';
+  /** Consulta o SVC da UF (true) ou um SVC específico. */
+  readonly svc?: 'SVC-AN' | 'SVC-RS' | true;
+};
+
+export type ConsultaReciboOpcoes = {
+  readonly modelo?: '55' | '65';
+  readonly svc?: 'SVC-AN' | 'SVC-RS';
+  /** NF-e assinadas do lote, para devolver o nfeProc das autorizadas. */
+  readonly nfesAssinadas?: readonly string[];
+};
+
+export type CscOpcoes = {
+  readonly cnpj: string;
+  readonly operacao: 'consultar' | 'novo' | 'revogar';
+  readonly idCsc?: string;
+  readonly csc?: string;
+};
+
+export type ManifestacaoLoteItem = {
+  readonly chaveAcesso: string;
+  readonly tipo: ev.TipoManifestacaoEvento;
+  readonly justificativa?: string;
 };
 
 export type CancelaInput = {
@@ -78,6 +126,8 @@ export type InutilizaInput = {
   readonly numeroInicial: number;
   readonly numeroFinal: number;
   readonly justificativa: string;
+  /** 55 (default) ou 65. */
+  readonly modelo?: '55' | '65';
 };
 
 export type ManifestacaoInput = {
@@ -91,6 +141,8 @@ type Manifestar = {
   ciencia(input: ManifestacaoInput): Promise<ManifestacaoResult>;
   desconhecer(input: ManifestacaoInput): Promise<ManifestacaoResult>;
   naoRealizada(input: ManifestacaoInput): Promise<ManifestacaoResult>;
+  /** Até 20 manifestações num único envio ao Ambiente Nacional. */
+  lote(cnpj: string, itens: readonly ManifestacaoLoteItem[]): Promise<LoteEventosResult>;
 };
 
 /** Entrada de um evento tipado: campos do evento + chave, autor e sequência. */
@@ -104,6 +156,11 @@ type Enviar<T> = (input: EventoInput<T>) => Promise<EventoEnviado>;
 export type Eventos = {
   /** Qualquer evento, com o `detEvento` montado por você. */
   enviar(input: EventoBaseInput & { montar: (ctx: ContextoEvento) => DetalheEvento }): Promise<EventoEnviado>;
+  /** Até 20 eventos (mesmo destino) num único envio; rejeições vêm por evento. */
+  lote(
+    inputs: readonly (EventoBaseInput & { montar: (ctx: ContextoEvento) => DetalheEvento })[]
+  ): Promise<LoteEventosResult>;
+  manifestacao: Enviar<ev.ManifestacaoEventoInput>;
   // Reforma Tributária (NT 2025.002 / 2026.011 / 2026.006)
   pagamentoIntegral: Enviar<ev.PagamentoIntegralInput>;
   importacaoZfmNaoConvertida: Enviar<ev.ImportacaoZfmNaoConvertidaInput>;
@@ -160,6 +217,7 @@ export class NFeCore {
   private readonly csc?: string;
   private readonly contribuinteExclusivoIbsCbs: boolean;
   private readonly qrCodeVersao?: 2 | 3;
+  private readonly sincrono: boolean;
   readonly manifestar: Manifestar;
   readonly eventos: Eventos;
 
@@ -174,6 +232,7 @@ export class NFeCore {
     this.csc = config.csc;
     this.contribuinteExclusivoIbsCbs = config.contribuinteExclusivoIbsCbs === true;
     this.qrCodeVersao = config.qrCodeVersao;
+    this.sincrono = config.sincrono !== false;
 
     const manifestacaoUseCase = new ManifestacaoUseCase({
       certificate: this.certificate,
@@ -190,7 +249,15 @@ export class NFeCore {
       desconhecer: (input: ManifestacaoInput): Promise<ManifestacaoResult> =>
         manifestacaoUseCase.desconhecer(input),
       naoRealizada: (input: ManifestacaoInput): Promise<ManifestacaoResult> =>
-        manifestacaoUseCase.naoRealizada(input)
+        manifestacaoUseCase.naoRealizada(input),
+      lote: (cnpj: string, itens: readonly ManifestacaoLoteItem[]): Promise<LoteEventosResult> =>
+        this.eventos.lote(
+          itens.map((i) => ({
+            chaveAcesso: i.chaveAcesso,
+            autor: cnpj,
+            montar: (): DetalheEvento => ev.manifestacao(i)
+          }))
+        )
     };
     this.eventos = this.criarEventos();
   }
@@ -210,6 +277,8 @@ export class NFeCore {
           useCase.execute({ ...input, montar: (ctx) => montar(input, ctx) });
     return {
       enviar: (input) => useCase.execute(input),
+      lote: (inputs) => useCase.executeLote(inputs),
+      manifestacao: de(ev.manifestacao),
       pagamentoIntegral: de(ev.pagamentoIntegral),
       importacaoZfmNaoConvertida: de(ev.importacaoZfmNaoConvertida),
       bemNaoInternalizado: de(ev.bemNaoInternalizado),
@@ -288,19 +357,58 @@ export class NFeCore {
       cIdToken: this.cIdToken,
       csc: this.csc,
       contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs,
-      qrCodeVersao: this.qrCodeVersao
+      qrCodeVersao: this.qrCodeVersao,
+      sincrono: this.sincrono
     });
     return useCase.execute(nfeComAmbiente);
   }
 
-  async consultarProtocolo(chaveAcesso: string): Promise<ConsultResult> {
+  private servicoDeps(): { certificate: CertificateProvider; transport: SefazTransport; environment: NFeEnvironment } {
+    return { certificate: this.certificate, transport: this.transport, environment: this.environment };
+  }
+
+  /** Status do webservice de autorização (cStat 107 = em operação). */
+  async statusServico(opcoes: StatusServicoOpcoes = {}): Promise<StatusServicoResult> {
+    return new StatusServicoUseCase(this.servicoDeps()).execute({
+      uf: opcoes.uf ?? this.uf,
+      modelo: opcoes.modelo,
+      svc: opcoes.svc,
+      contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs
+    });
+  }
+
+  /** Consulta cadastro de contribuinte (por CNPJ, IE ou CPF) na UF informada. */
+  async consultarCadastro(input: ConsultaCadastroInput): Promise<ConsultaCadastroResult> {
+    return new ConsultaCadastroUseCase(this.servicoDeps()).execute(input);
+  }
+
+  /** Resultado de um lote assíncrono (recibo devolvido pela transmissão). */
+  async consultarRecibo(recibo: string, opcoes: ConsultaReciboOpcoes = {}): Promise<ConsultaReciboComProc> {
+    return new ConsultaReciboUseCase(this.servicoDeps()).execute({
+      recibo,
+      uf: this.uf,
+      contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs,
+      ...opcoes
+    });
+  }
+
+  /** Administração do CSC da NFC-e (consultar, novo, revogar), nas UFs com webservice. */
+  async gerenciarCsc(opcoes: CscOpcoes): Promise<CscResult> {
+    return new CscUseCase(this.servicoDeps()).execute({ uf: this.uf, ...opcoes });
+  }
+
+  /**
+   * Situação da NF-e na SEFAZ. Com a NF-e assinada, devolve também o `nfeProc`
+   * quando ela está autorizada.
+   */
+  async consultarProtocolo(chaveAcesso: string, nfeAssinada?: string): Promise<ConsultResult> {
     const useCase = new ConsultProtocolUseCase({
       certificate: this.certificate,
       transport: this.transport,
       environment: this.environment,
       contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs
     });
-    return useCase.execute(chaveAcesso);
+    return useCase.execute(chaveAcesso, nfeAssinada);
   }
 
   async cancelar(input: CancelaInput): Promise<EventoResult> {

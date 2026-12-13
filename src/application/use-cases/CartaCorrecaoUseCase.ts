@@ -5,6 +5,7 @@ import { NFeEnvironment } from '@nfe/core/types';
 import { NFeError } from '@nfe/shared/errors/NFeError';
 import { SefazRejectError } from '@nfe/shared/errors/SefazRejectError';
 import { getSefazUrl, ibgeToUf, SefazEnvironment } from '@nfe/shared/constants/sefaz-urls';
+import { protocolarEvento, protocolarSePossivel } from '@nfe/infra/sefaz/servicos-soap';
 import { extractSoapBody } from '@nfe/infra/sefaz/soap';
 import { formatDate } from '@nfe/infra/xml/xml-helper';
 import {
@@ -75,7 +76,10 @@ export class CartaCorrecaoUseCase {
     const result = parseEventoResponse(body);
 
     if (result.cStat === '135' || result.cStat === '136') {
-      return result;
+      return {
+        ...result,
+        xmlProtocolado: result.retEvento ? protocolarSePossivel(() => protocolarEvento(signedXml, result.retEvento!)) : undefined
+      };
     }
 
     throw new SefazRejectError(result.cStat, result.xMotivo, uf);

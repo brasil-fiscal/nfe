@@ -300,6 +300,24 @@ export function buildIBSCBS(prod: ProdutoProps): string {
     );
   }
 
+  // gTribSN (NT 2026.005): vem depois do choice principal e antes do gEstornoCred.
+  const sn = ibs.simplesNacional;
+  const tribSN = sn
+    ? tagGroup(
+        'gTribSN',
+        (sn.ibs
+          ? tagGroup(
+              'gIBSSN',
+              tag('pIBSSN', formatNumber(sn.ibs.aliquota, 4)) + tag('vIBSSN', formatNumber(sn.ibs.valor, 2))
+            )
+          : '') +
+          tagGroup(
+            'gCBSSN',
+            tag('pCBSSN', formatNumber(sn.cbs.aliquota, 4)) + tag('vCBSSN', formatNumber(sn.cbs.valor, 2))
+          )
+      )
+    : '';
+
   const estorno = ibs.estornoCredito
     ? tagGroup(
         'gEstornoCred',
@@ -332,6 +350,7 @@ export function buildIBSCBS(prod: ProdutoProps): string {
       tag('cClassTrib', ibs.cClassTrib) +
       tag('indDoacao', ibs.doacao ? '1' : undefined) +
       principal +
+      tribSN +
       estorno +
       credito
   );
@@ -364,6 +383,10 @@ export type TotaisIbsCbsItem = {
   monoIbsRet: number;
   monoCbsRet: number;
   temMono: boolean;
+  /** gTribSN no item: o total gTribSN só existe com pelo menos um (W59h-10/20). */
+  temSimples: boolean;
+  ibsSN: number;
+  cbsSN: number;
   /** O grupo gIBS/gCBS do total so existe quando o item usa o gIBSCBS. */
   temTributacao: boolean;
 };
@@ -407,6 +430,9 @@ export function totaisIbsCbsDoItem(prod: ProdutoProps): TotaisIbsCbsItem | null 
     monoIbsRet: monoIbs.ret,
     monoCbsRet: monoCbs.ret,
     temMono: Boolean(mono),
+    temSimples: Boolean(ibs.simplesNacional),
+    ibsSN: ibs.simplesNacional?.ibs?.valor ?? 0,
+    cbsSN: ibs.simplesNacional?.cbs.valor ?? 0,
     temTributacao
   };
 }

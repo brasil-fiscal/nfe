@@ -456,6 +456,35 @@ monofasia: {
 Os campos antigos (`padrao`, `retencao`, `retidoAnteriormente`) continuam aceitos e
 viram ad rem para IBS e CBS. `diferimento` (gMonoDif) saiu do leiaute e gera erro.
 
+### Valor liquido, Simples Nacional e vinculacao do pagamento
+
+Campos das NTs 2026.008, 2026.005 e 2026.006 (producao em 14/12/2026), todos opcionais:
+
+```typescript
+emitente: { ..., regimeTributario: 1, regimeIbsCbs: 1 },           // tpRegimeIBSCBS
+produtos: [{
+  ...,
+  valorUnitarioLiquido: 45.5,           // vUnComLiq; vProdLiq = unitario x quantidade
+  valorTotalLiquido: 91,                // vProdLiq (opcional)
+  atividadeSimplesNacional: '01',       // cAtivSN
+  ibsCbs: {
+    cst: '000', cClassTrib: '000001',
+    simplesNacional: {                  // gTribSN (total somado em IBSCBSTot/gTribSN)
+      ibs: { aliquota: 0.5, valor: 0.5 },
+      cbs: { aliquota: 1.2, valor: 1.2 }
+    }
+  }
+}],
+vinculacaoPagamentos: [                 // gPgtoVinc (split payment, ate 99)
+  { idTransacao: 'BOLETO-0001', meioPagamento: '15',
+    cnpjRecebedor: '11222333000181', cnpjBasePsp: '00000000' }
+]
+```
+
+`vProdLiqTot` sai no total quando algum item tem valor liquido. Em nota de pagamento
+antecipado (`tipoNotaDebito: '06'` ou `tpOperGov` 4), `icmsPrevistoPagamentoAntecipado`
+gera o grupo `ICMSPrevistoPagtoAntecip` no lugar do `icms`.
+
 ### Contribuinte exclusivo do IBS/CBS (sem IE)
 
 NT 2026.007: quem nao e contribuinte do ICMS (ex.: prestador de servicos vendendo

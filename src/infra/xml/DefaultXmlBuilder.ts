@@ -48,6 +48,41 @@ import { buildTotais } from './builders/total-groups';
 const NFE_VERSION = '4.00';
 const NFE_NAMESPACE = 'http://www.portalfiscal.inf.br/nfe';
 
+/** vUnComLiq + vProdLiq (NT 2026.008): sequência opcional, os dois juntos. */
+function valorLiquido(prod: ProdutoProps): string {
+  if (prod.valorUnitarioLiquido === undefined) {
+    if (prod.valorTotalLiquido !== undefined) {
+      throw new NFeError(`Produto ${prod.codigo}: informe valorUnitarioLiquido junto com valorTotalLiquido (vUnComLiq/vProdLiq)`);
+    }
+    return '';
+  }
+  const total = prod.valorTotalLiquido ?? Math.round(prod.valorUnitarioLiquido * prod.quantidade * 100) / 100;
+  return tag('vUnComLiq', formatNumber(prod.valorUnitarioLiquido, 10)) + tag('vProdLiq', formatNumber(total, 2));
+}
+
+/** gPgtoVinc — vinculação com a transação de pagamento (NT 2026.006). */
+function buildVinculacaoPagamentos(nfe: NFeProps): string {
+  const lista = nfe.vinculacaoPagamentos;
+  if (!lista || lista.length === 0) return '';
+  if (lista.length > 99) throw new NFeError('vinculacaoPagamentos: no máximo 99 pagamentos (gPgto)');
+  const escapar = (v: string): string =>
+    v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return tagGroup(
+    'gPgtoVinc',
+    lista
+      .map((p, i) =>
+        tagGroup(
+          'gPgto',
+          tag('tpMeioPgto', p.meioPagamento) +
+            tag('CNPJReceb', p.cnpjRecebedor.toUpperCase().replace(/[^0-9A-Z]/g, '')) +
+            tag('CNPJBasePSP', p.cnpjBasePsp.toUpperCase().replace(/[^0-9A-Z]/g, '')),
+          `nPag="${p.numero ?? i + 1}" idTransacao="${escapar(p.idTransacao)}"`
+        )
+      )
+      .join('')
+  );
+}
+
 export class DefaultXmlBuilder implements XmlBuilder {
   build(nfe: NFeProps): string {
     // NT 2026.007 / B25-90: falha antes de gerar XML que a SEFAZ rejeitaria.
@@ -109,6 +144,7 @@ export class DefaultXmlBuilder implements XmlBuilder {
       cobr +
       pag +
       buildIntermediador(nfe.intermediador) +
+      buildVinculacaoPagamentos(nfe) +
       infAdic +
       buildExportacao(nfe.exportacao) +
       buildCompra(nfe.compra) +
@@ -339,7 +375,8 @@ export class DefaultXmlBuilder implements XmlBuilder {
         tag('IEST', emit.inscricaoEstadualST) +
         tag('IM', emit.inscricaoMunicipal) +
         tag('CNAE', emit.cnae) +
-        tag('CRT', String(emit.regimeTributario))
+        tag('CRT', String(emit.regimeTributario)) +
+        tag('tpRegimeIBSCBS', emit.regimeIbsCbs !== undefined ? String(emit.regimeIbsCbs) : undefined)
     );
   }
 
@@ -413,6 +450,7 @@ export class DefaultXmlBuilder implements XmlBuilder {
         tag('qCom', formatNumber(prod.quantidade, 4)) +
         tag('vUnCom', formatNumber(prod.valorUnitario, 10)) +
         tag('vProd', formatNumber(prod.valorTotal, 2)) +
+        valorLiquido(prod) +
         tag('cEANTrib', prod.eanTributavel || 'SEM GTIN') +
         tag('cBarraTrib', prod.codigoBarrasTributavel) +
         tag('uTrib', prod.unidade) +
@@ -424,6 +462,7 @@ export class DefaultXmlBuilder implements XmlBuilder {
         tag('vOutro', prod.outrasDespesas ? formatNumber(prod.outrasDespesas, 2) : undefined) +
         tag('indTot', '1') +
         tag('indBemMovelUsado', prod.bemMovelUsado ? '1' : undefined) +
+        tag('cAtivSN', prod.atividadeSimplesNacional) +
         buildDeclaracoesImportacao(prod.declaracoesImportacao) +
         buildDetalhesExportacao(prod.detalhesExportacao) +
         tag('xPed', prod.pedido) +

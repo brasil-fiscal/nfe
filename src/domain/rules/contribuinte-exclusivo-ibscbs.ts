@@ -18,12 +18,34 @@ function excecaoIcms(nfe: NFeProps): boolean {
   return nfe.identificacao.finalidade === 4 || nfe.identificacao.tipoNotaCredito === '03';
 }
 
-export function validarRegrasIbsCbsExclusivo(nfe: NFeProps): string[] {
+/** Item com o grupo ICMS: o normal ou o ICMS previsto do pagamento antecipado. */
+const temIcms = (p: NFeProps['produtos'][number]): boolean =>
+  p.icms !== undefined || p.icmsPrevistoPagamentoAntecipado !== undefined;
+
+/** NT 2026.008: grupo ICMSPrevistoPagtoAntecip (regras NB01-10 e NB01-20). */
+export function validarPagamentoAntecipado(nfe: NFeProps): string[] {
   const erros: string[] = [];
+  const usa = nfe.produtos.some((p) => p.icmsPrevistoPagamentoAntecipado !== undefined);
+  if (!usa) return erros;
+  if ((nfe.identificacao.modelo ?? '55') === '65') {
+    erros.push('icmsPrevistoPagamentoAntecipado não pode ser usado em NFC-e (regra NB01-10)');
+  }
+  const antecipado =
+    nfe.identificacao.tipoNotaDebito === '06' || nfe.identificacao.compraGovernamental?.tipoOperacao === 4;
+  if (!antecipado) {
+    erros.push(
+      'icmsPrevistoPagamentoAntecipado só em nota de pagamento antecipado: tipoNotaDebito 06 ou tpOperGov 4 (regra NB01-20)'
+    );
+  }
+  return erros;
+}
+
+export function validarRegrasIbsCbsExclusivo(nfe: NFeProps): string[] {
+  const erros: string[] = [...validarPagamentoAntecipado(nfe)];
 
   if (!semIeDoEmitente(nfe)) {
     nfe.produtos.forEach((p, i) => {
-      if (!p.icms && !p.issqn) {
+      if (!temIcms(p) && !p.issqn) {
         erros.push(`produtos[${i}]: informe icms ou issqn (B25-90); só o contribuinte exclusivo do IBS/CBS, sem IE, dispensa o ICMS`);
       }
     });
@@ -40,7 +62,7 @@ export function validarRegrasIbsCbsExclusivo(nfe: NFeProps): string[] {
     if (!p.ibsCbs) {
       erros.push(`produtos[${i}]: grupo IBS/CBS obrigatório para emitente sem IE (regra UB12-11)`);
     }
-    if (!excecaoIcms(nfe) && (p.icms || p.icmsUfDest)) {
+    if (!excecaoIcms(nfe) && (temIcms(p) || p.icmsUfDest)) {
       erros.push(`produtos[${i}]: emitente sem IE não pode informar ICMS nem ICMS interestadual (regra N01-10)`);
     }
   });

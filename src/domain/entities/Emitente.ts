@@ -13,6 +13,12 @@ export type EmitenteProps = {
   readonly inscricaoEstadualST?: string;
   readonly inscricaoMunicipal?: string;
   readonly regimeTributario: 1 | 2 | 3;
+  /**
+   * tpRegimeIBSCBS (NT 2026.005): 1 = Simples Nacional com opção pelo regime regular
+   * do IBS/CBS; 2, 3 e 4 = Regime Normal com opção pelo Simples pendente. Não informar
+   * fora dessas situações.
+   */
+  readonly regimeIbsCbs?: 1 | 2 | 3 | 4;
   readonly cnae?: string;
   readonly endereco: EnderecoProps;
 };

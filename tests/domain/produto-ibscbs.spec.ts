@@ -20,3 +20,21 @@ describe('produtoSchema IBS/CBS', () => {
     assert.strictEqual(parsed.ibsCbs.pCBS, 0.9);
   });
 });
+
+describe('produtoSchema — NT 2026.005 / 2026.008', () => {
+  it('preserva valor líquido, cAtivSN, ICMS previsto e gTribSN (z.object descartaria chaves desconhecidas)', () => {
+    const parsed = produtoSchema.parse({
+      ...base,
+      valorUnitarioLiquido: 9,
+      valorTotalLiquido: 9,
+      atividadeSimplesNacional: '01',
+      icmsPrevistoPagamentoAntecipado: 1.5,
+      ibsCbs: { cst: '000', cClassTrib: '000001', simplesNacional: { cbs: { aliquota: 1, valor: 0.1 } } }
+    });
+    assert.strictEqual(parsed.valorUnitarioLiquido, 9);
+    assert.strictEqual(parsed.valorTotalLiquido, 9);
+    assert.strictEqual(parsed.atividadeSimplesNacional, '01');
+    assert.strictEqual(parsed.icmsPrevistoPagamentoAntecipado, 1.5);
+    assert.strictEqual(parsed.ibsCbs?.simplesNacional?.cbs.valor, 0.1);
+  });
+});

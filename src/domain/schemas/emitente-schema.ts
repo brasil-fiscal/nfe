@@ -9,6 +9,7 @@ export const emitenteSchema = z.object({
   inscricaoEstadualST: z.string().min(2).max(14).optional(),
   inscricaoMunicipal: z.string().max(15).optional(),
   regimeTributario: z.literal(1).or(z.literal(2)).or(z.literal(3)),
+  regimeIbsCbs: z.literal(1).or(z.literal(2)).or(z.literal(3)).or(z.literal(4)).optional(),
   cnae: z.string().length(7).optional(),
   endereco: enderecoSchema
 });

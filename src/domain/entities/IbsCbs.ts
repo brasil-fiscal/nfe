@@ -170,6 +170,14 @@ export type MonofasiaIbsCbsProps = {
   readonly totalCbs: number;
 };
 
+/** gTribSN — composição do IBS/CBS para o Simples Nacional (NT 2026.005). */
+export type TributacaoSimplesNacionalProps = {
+  /** gIBSSN: pIBSSN (alíquota efetiva) e vIBSSN. */
+  readonly ibs?: { readonly aliquota: number; readonly valor: number };
+  /** gCBSSN: pCBSSN (alíquota efetiva) e vCBSSN. */
+  readonly cbs: { readonly aliquota: number; readonly valor: number };
+};
+
 /** gTransfCred — transferencia de credito. */
 export type TransferenciaCreditoProps = {
   /**
@@ -265,6 +273,11 @@ export type IBSCBSProps = {
   readonly ajusteCompetencia?: AjusteCompetenciaProps;
 
   readonly estornoCredito?: EstornoCreditoProps;
+  /**
+   * gTribSN — IBS e CBS do Simples Nacional (NT 2026.005). `cbs` é obrigatório no
+   * grupo; `ibs` quando o IBS também é apurado pelo Simples.
+   */
+  readonly simplesNacional?: TributacaoSimplesNacionalProps;
   readonly creditoPresumido?: CreditoPresumidoOperacaoProps;
   readonly creditoPresumidoZfm?: CreditoPresumidoZfmProps;
 };

@@ -144,6 +144,20 @@ export type CompraGovernamentalProps = {
   readonly tipoOperacao: number;
 };
 
+/** gPgto — uma transação de pagamento vinculada (NT 2026.006). */
+export type VinculacaoPagamentoProps = {
+  /** nPag — numerador único (1 a 990). Default: posição na lista. */
+  readonly numero?: number;
+  /** idTransacao — identificador da transação no meio de pagamento (2 a 35 caracteres). */
+  readonly idTransacao: string;
+  /** tpMeioPgto — código da Tabela Nacional de Meios de Pagamento (2 dígitos). */
+  readonly meioPagamento: string;
+  /** CNPJReceb — CNPJ de quem recebe o pagamento do adquirente. */
+  readonly cnpjRecebedor: string;
+  /** CNPJBasePSP — CNPJ base (8) da instituição de pagamento do recebedor. */
+  readonly cnpjBasePsp: string;
+};
+
 export type NFeProps = {
   readonly identificacao: NFeIdentificacao;
   readonly emitente: EmitenteProps;
@@ -164,6 +178,11 @@ export type NFeProps = {
   readonly entrega?: LocalProps;
   /** Intermediador da operacao (marketplace). Exige `indicadorIntermediador` = 1. */
   readonly intermediador?: IntermediadorProps;
+  /**
+   * gPgtoVinc — transações de pagamento iniciadas antes da emissão (boleto, Pix
+   * dinâmico) vinculadas à NF-e para o split payment (NT 2026.006). Até 99.
+   */
+  readonly vinculacaoPagamentos?: readonly VinculacaoPagamentoProps[];
   readonly exportacao?: ExportacaoProps;
   readonly compra?: CompraProps;
   readonly cana?: CanaProps;

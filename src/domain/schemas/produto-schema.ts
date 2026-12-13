@@ -302,6 +302,12 @@ export const ibsCbsSchema = z.object({
   estornoCredito: z
     .object({ valorIbs: z.number().min(0), valorCbs: z.number().min(0) })
     .optional(),
+  simplesNacional: z
+    .object({
+      ibs: z.object({ aliquota: z.number().min(0), valor: z.number().min(0) }).optional(),
+      cbs: z.object({ aliquota: z.number().min(0), valor: z.number().min(0) })
+    })
+    .optional(),
   creditoPresumido: z
     .object({
       baseCalculo: z.number().min(0),
@@ -342,6 +348,10 @@ export const produtoSchema = z.object({
   ipi: ipiSchema.optional(),
   icmsUfDest: icmsUfDestSchema.optional(),
   ibsCbs: ibsCbsSchema.optional(),
+  valorUnitarioLiquido: z.number().min(0).optional(),
+  valorTotalLiquido: z.number().min(0).optional(),
+  atividadeSimplesNacional: z.enum(['01', '02', '03', '04', '90']).optional(),
+  icmsPrevistoPagamentoAntecipado: z.number().min(0).optional(),
   impostoSeletivo: z
     .object({
       cst: z.string().min(1).max(3),

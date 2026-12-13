@@ -135,6 +135,18 @@ export const nfeSchema = z
   retirada: localSchema.optional(),
   entrega: localSchema.optional(),
   intermediador: intermediadorSchema.optional(),
+  vinculacaoPagamentos: z
+    .array(
+      z.object({
+        numero: z.int().min(1).max(990).optional(),
+        idTransacao: z.string().min(2).max(35),
+        meioPagamento: z.string().regex(/^\d{2}$/),
+        cnpjRecebedor: z.string().min(14).max(18),
+        cnpjBasePsp: z.string().length(8)
+      })
+    )
+    .max(99)
+    .optional(),
   exportacao: exportacaoSchema.optional(),
   compra: compraSchema.optional(),
   cana: canaSchema.optional(),

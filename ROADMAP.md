@@ -347,9 +347,10 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 - [x] gTransfCred com competApur e IS com adRemIS (NT 2025.002 v1.60)
 - [x] Contribuinte exclusivo do IBS/CBS sem IE, autorizado na SVRS (NT 2026.007)
 - [x] DANFE com IBS/CBS/IS (NT 2026.010 v1.10)
-- [ ] Valor liquido: vUnComLiq, vProdLiq, vProdLiqTot (NT 2026.008, producao 14/12/2026)
-- [ ] Simples Nacional no IBS/CBS: tpRegimeIBSCBS, cAtivSN, gTribSN (NT 2026.005, producao 14/12/2026)
-- [ ] Vinculacao com a transacao de pagamento: gPgtoVinc, infPAA (NT 2026.006, producao 14/12/2026)
+- [x] Valor liquido: vUnComLiq, vProdLiq, vProdLiqTot e ICMSPrevistoPagtoAntecip (NT 2026.008)
+- [x] Simples Nacional no IBS/CBS: tpRegimeIBSCBS, cAtivSN, gTribSN (NT 2026.005)
+- [x] Vinculacao com a transacao de pagamento: gPgtoVinc (NT 2026.006)
+- [ ] Evento 110300 (vinculacao de pagamento) e 110001 (cancelamento de evento)
 - [ ] Campos novos da NT 2025.002 v1.60 (identProd, gPagAntecipado, gRedBC, gIdentificacaoAdicional, ...)
 - [ ] finNFe 5 (nota de credito) e 6 (nota de debito)
 - [ ] ECONF — Conciliacao Financeira (110750/110751), o evento pelo qual a liquidacao

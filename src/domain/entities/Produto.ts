@@ -320,6 +320,24 @@ export type ProdutoProps = {
    * valor '1', entao aqui e booleano: `true` emite a tag, `false` a omite.
    */
   readonly bemMovelUsado?: boolean;
+  /**
+   * vUnComLiq — valor unitário líquido, sem tributos (NT 2026.008). Quando informado,
+   * sai junto o vProdLiq (`valorTotalLiquido`, ou unitário × quantidade).
+   */
+  readonly valorUnitarioLiquido?: number;
+  /** vProdLiq — valor líquido do item, sem tributos (NT 2026.008). */
+  readonly valorTotalLiquido?: number;
+  /**
+   * cAtivSN — atividade do Simples Nacional (NT 2026.005), para optante (CRT 1 ou 2)
+   * ou com opção pendente: 01, 02, 03, 04 ou 90.
+   */
+  readonly atividadeSimplesNacional?: '01' | '02' | '03' | '04' | '90';
+  /**
+   * vICMSPrevisto — ICMS que incidirá no fornecimento futuro (grupo
+   * ICMSPrevistoPagtoAntecip, NT 2026.008). Substitui o grupo `icms`; só em NF-e
+   * (modelo 55) de pagamento antecipado (tpNFDebito 06 ou tpOperGov 4).
+   */
+  readonly icmsPrevistoPagamentoAntecipado?: number;
   /** xPed — numero do pedido de compra. */
   readonly pedido?: string;
   /** nItemPed — item do pedido de compra. */

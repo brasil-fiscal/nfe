@@ -1,32 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { inflateSync } from 'node:zlib';
 import { parseNFeXml } from '@nfe/infra/danfe/xml-parser';
 import { DanfeGenerator } from '@nfe/infra/danfe/DanfeGenerator';
 import { SAMPLE_NFE_XML } from './sample-nfe';
 import { SAMPLE_NFE_RTC_XML } from './sample-nfe-rtc';
-
-/** Linhas de texto do PDF (pdfkit grava fontes padrão em hex WinAnsi, em streams deflate). */
-function textoDoPdf(pdf: Buffer): string[] {
-  const s = pdf.toString('latin1');
-  const linhas: string[] = [];
-  const re = /stream\r?\n/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(s))) {
-    const ini = m.index + m[0].length;
-    let conteudo: string;
-    try {
-      conteudo = inflateSync(pdf.subarray(ini, s.indexOf('endstream', ini))).toString('latin1');
-    } catch {
-      continue;
-    }
-    for (const tj of conteudo.match(/\[[^\]]*\]\s*TJ/g) ?? []) {
-      const hex = (tj.match(/<([0-9a-f]+)>/g) ?? []).map((h) => h.slice(1, -1)).join('');
-      linhas.push(Buffer.from(hex, 'hex').toString('latin1'));
-    }
-  }
-  return linhas;
-}
+import { textoDoPdf } from '../../helpers/texto-pdf';
 
 describe('DANFE — NT 2026.010 (IBS/CBS/IS)', () => {
   const d = parseNFeXml(SAMPLE_NFE_RTC_XML);

@@ -190,11 +190,16 @@ export type { DistribuicaoResult, DFeDocument } from './application/use-cases/Di
 export { CancelaNFeUseCase } from './application/use-cases/CancelaNFeUseCase';
 export type { EventoResult } from './application/use-cases/CancelaNFeUseCase';
 export { CartaCorrecaoUseCase } from './application/use-cases/CartaCorrecaoUseCase';
-export { InutilizaNFeUseCase } from './application/use-cases/InutilizaNFeUseCase';
+export { InutilizaNFeUseCase, UFS_SEM_INUTILIZACAO } from './application/use-cases/InutilizaNFeUseCase';
 export type { InutilizacaoResult } from './application/use-cases/InutilizaNFeUseCase';
 export { ManifestacaoUseCase } from './application/use-cases/ManifestacaoUseCase';
 export type { ManifestacaoResult, TipoManifestacao } from './application/use-cases/ManifestacaoUseCase';
 export { GerarDanfeUseCase } from './application/use-cases/GerarDanfeUseCase';
+export { GerarDanfeSimplificadoUseCase } from './application/use-cases/GerarDanfeSimplificadoUseCase';
+export type {
+  DanfeSimplificadoOpcoes,
+  FormatoDanfeSimplificado
+} from './application/use-cases/GerarDanfeSimplificadoUseCase';
 export type { DanfeData } from './application/use-cases/GerarDanfeUseCase';
 export { GerarCupomUseCase } from './application/use-cases/GerarCupomUseCase';
 export type { CupomData } from './application/use-cases/GerarCupomUseCase';

@@ -33,7 +33,7 @@ function nfeProdutorRural(): NFeProps {
       presencaComprador: 1,
       uf: 'MT',
       municipio: '5103403',
-      serie: 1,
+      serie: 920,
       numero: 7,
       dataEmissao: new Date('2026-12-14T10:00:00')
     },

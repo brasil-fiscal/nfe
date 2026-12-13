@@ -310,7 +310,7 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 - [x] Consulta Cadastro (`NfeConsultaCadastro`) — `core.consultarCadastro()` por CNPJ, IE ou CPF
 - [x] Cancelamento por Substituicao (evento 110112) — cancela NFC-e referenciando a nova que substitui
 - [x] Manifestacao em Lote — `core.manifestar.lote()` e `core.eventos.lote()` (ate 20, resultado por evento)
-- [x] Tabela cStat completa — 1027 codigos (MOC 7.0 + NTs ate 2026.011) com descricao e tipo;
+- [x] Tabela cStat completa — 1122 codigos (MOC 7.0 + NTs ate 2026.011) com descricao e tipo;
       `descreverCStat()`, `tipoCStat()` e `SefazRejectError` com `tipo`, `descricao`, `denegada`, `temporaria`
       (fica no nfe: a tabela do CT-e e outra)
 - [x] Validacao de NFe recebida — `core.validarNFeRecebida(xml)`: assinatura XMLDSig, certificado do emitente,
@@ -385,6 +385,16 @@ Funcionalidades planejadas sem fase definida.
 ### Transparencia Fiscal (Lei 12.741/2012) — feito
 - [x] `TabelaIbpt.fromCsv()` le o CSV do IBPT; `calcularTributosAproximados()` e
       `aplicarTributosAproximados()` preenchem vTotTrib (item e total) e o texto no infCpl
+
+### DANFE Simplificado — feito
+- [x] DANFE Simplificado (MOC Anexo II 3.11) e DANFE Simplificado – Etiqueta (NT 2020.004):
+      `core.danfeSimplificado(xml, { formato })`
+
+### NT 2023.002 v1.02 — feito
+- [x] Emitente CPF so nas series 890-899/910-969 (C02a-10, 495)
+- [x] Inutilizacao desativada no AC, BA e SP (I01a, 998) — erro antes do envio
+- [x] `sincrono: false` obsoleto: autorizacao assincrona eliminada (producao 05/04/2027);
+      lote com varias NF-e nao implementado por isso
 
 ### GTIN — feito
 - [x] Digito verificador de cEAN/cEANTrib (I03-10/I12-10), cEANTrib herda o cEAN na mesma

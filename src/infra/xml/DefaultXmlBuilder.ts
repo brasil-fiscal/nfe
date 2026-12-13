@@ -120,11 +120,25 @@ function buildProvedorAssinatura(paa: NFeProps['provedorAssinatura'], idNFe: str
   );
 }
 
+/**
+ * Emitente CPF só emite nas séries 890-899 e 910-969 (regra C02a-10, rejeição 495;
+ * NT 2018.001 / NT 2023.002). Software próprio usa 920-969. NFF (tpEmis 3) é exceção.
+ */
+function validarSerieEmitenteCpf(nfe: NFeProps): void {
+  if (!nfe.emitente?.cpf || nfe.identificacao.tipoEmissao === 3) return;
+  const s = nfe.identificacao.serie;
+  if ((s >= 890 && s <= 899) || (s >= 910 && s <= 969)) return;
+  throw new NFeError(
+    `Emitente CPF: serie ${s} fora da faixa permitida — use 920 a 969 (regra C02a-10, rejeicao 495)`
+  );
+}
+
 export class DefaultXmlBuilder implements XmlBuilder {
   build(nfe: NFeProps): string {
     // NT 2026.007 / B25-90: falha antes de gerar XML que a SEFAZ rejeitaria.
     const erros = validarRegrasIbsCbsExclusivo(nfe);
     if (erros.length > 0) throw new NFeError(erros.join('; '));
+    validarSerieEmitenteCpf(nfe);
 
     const uf = nfe.identificacao.uf;
     const cUF = UF_CODES[uf] || uf;

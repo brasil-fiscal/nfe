@@ -81,6 +81,10 @@ npm install pdfkit
   informa) e as URLs de status, inutilizacao e recibo da NFC-e, consulta cadastro, CSC e EPEC de
   SP, tiradas da tabela do nfephp.
 - **Inutilizacao por CPF**: o XSD (`inutNFe_v4.00`) so aceita CNPJ.
+- **Inutilizacao no AC, na BA e em SP**: servico desativado pela SEFAZ desde 11/11/2026
+  (NT 2023.002 v1.02); `inutilizar` nessas UFs da erro antes do envio.
+- **Lote com varias NF-e**: nao implementado de proposito. So pode ser assincrono (regra 764), e
+  a autorizacao assincrona acaba em 05/04/2027 (NT 2023.002 v1.02).
 
 ## Quick Start
 
@@ -288,7 +292,9 @@ await nfe.statusServico({ svc: true });           // SVC da UF do core
 const cad = await nfe.consultarCadastro({ uf: 'MT', cnpj: '12345678000195' });
 cad.contribuintes[0].situacao;                    // '1' = habilitado
 
-// Envio assincrono (indSinc=0) + consulta do recibo
+// Envio assincrono (indSinc=0) + consulta do recibo — OBSOLETO: a NT 2023.002 v1.02
+// elimina a autorizacao assincrona (producao em 05/04/2027, rejeicao 129). consultarRecibo
+// continua util para recibos de lotes ja enviados.
 const nfeAsync = NFeCore.create({ ...config, sincrono: false });
 const t = await nfeAsync.transmitir(nota);        // { recibo, xmlAssinado }
 const r = await nfeAsync.consultarRecibo(t.recibo!, { nfesAssinadas: [t.xmlAssinado!] });
@@ -444,6 +450,23 @@ aliquotas (efetiva quando ha `gRed`) e valores de IBS UF, IBS Municipal, CBS e I
 Monofasia e IS especifico (ad rem) saem em R$ por unidade, sem "%". Quando o XML
 traz `vNFTot`, ele e o "Valor total da nota" impresso. O preco comercial de gondola
 (itens 4.8 a 4.11 da NT) nao esta no XML e por isso nao e calculado pela lib.
+
+
+### DANFE Simplificado e Etiqueta
+
+```typescript
+// Operacoes fora do estabelecimento (MOC Anexo II, 3.11): bobina >= 55 mm, com os itens
+const pdf = await nfe.danfeSimplificado(xmlAutorizado);                    // 80 mm
+await nfe.danfeSimplificado(xmlAutorizado, { larguraMm: 58 });
+
+// Venda a consumidor no e-commerce/telemarketing (NT 2020.004): sem itens
+await nfe.danfeSimplificado(xmlAutorizado, { formato: 'etiqueta' });
+await nfe.danfeSimplificado(xmlAutorizado, { formato: 'etiqueta', ocultarValorTotal: true });
+await nfe.danfeSimplificado(xmlEpec, { formato: 'etiqueta', protocoloEpec: '891260000000001' });
+```
+
+A altura do papel acompanha o conteudo. O DANFE Simplificado nao e admitido em EPEC nem em
+formulario de seguranca (a etiqueta pode ser usada em EPEC, com o protocolo do evento).
 
 ### Responsavel tecnico e autorizados a baixar o XML
 
@@ -666,6 +689,8 @@ fisica (`emitente.cpf`) usa sempre a v3, como exige a SEFAZ.
 
 `emitente.cpf` no lugar de `emitente.cnpj` (ex.: produtor rural). A chave de acesso
 leva o CPF completado com zeros, e cancelamento/CC-e aceitam o CPF no campo `cnpj`.
+Emitente CPF com software proprio usa as series **920 a 969** (regra C02a-10); outra serie
+da erro antes do envio.
 
 ### Leiaute completo (PL_010i)
 

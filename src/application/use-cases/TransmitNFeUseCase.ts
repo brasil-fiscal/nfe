@@ -37,7 +37,10 @@ type TransmitDeps = {
   readonly qrCodeVersao?: 2 | 3;
   /** Força a SVRS (NT 2026.007); sem ele, vale a ausência da IE do emitente na NF-e. */
   readonly contribuinteExclusivoIbsCbs?: boolean;
-  /** `false` envia com indSinc=0: a SEFAZ devolve um recibo (consultarRecibo). Default true. */
+  /**
+   * `false` envia com indSinc=0: a SEFAZ devolve um recibo (consultarRecibo). Default true.
+   * @deprecated Autorização assíncrona eliminada pela NT 2023.002 v1.02 (produção 05/04/2027).
+   */
   readonly sincrono?: boolean;
 };
 

@@ -42,11 +42,20 @@ function toSefazEnv(env: NFeEnvironment): SefazEnvironment {
   return env === 'homologation' ? 'homologacao' : 'producao';
 }
 
+/** UFs que eliminaram o serviço de inutilização (NT 2023.002 v1.02, regra I01a). */
+export const UFS_SEM_INUTILIZACAO: ReadonlySet<string> = new Set(['AC', 'BA', 'SP']);
+
 export class InutilizaNFeUseCase {
   constructor(private readonly deps: InutilizaDeps) {}
 
   async execute(input: InutilizaInput): Promise<InutilizacaoResult> {
     this.validate(input);
+    if (UFS_SEM_INUTILIZACAO.has(input.uf)) {
+      throw new NFeError(
+        `Inutilizacao desativada em ${input.uf} desde 11/11/2026 (NT 2023.002 v1.02, Ajustes SINIEF ` +
+          '38/2026 e 40/2026): a SEFAZ responde 998 e a numeracao nao usada nao precisa ser inutilizada'
+      );
+    }
 
     const { certificate, transport, xmlSigner, environment } = this.deps;
     const cUF = UF_CODES[input.uf];

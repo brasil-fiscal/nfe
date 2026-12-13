@@ -16,6 +16,10 @@ import { DistribuicaoDFeUseCase } from '@nfe/application/use-cases/DistribuicaoD
 import { ManifestacaoUseCase } from '@nfe/application/use-cases/ManifestacaoUseCase';
 import { GerarDanfeUseCase } from '@nfe/application/use-cases/GerarDanfeUseCase';
 import {
+  GerarDanfeSimplificadoUseCase,
+  DanfeSimplificadoOpcoes
+} from '@nfe/application/use-cases/GerarDanfeSimplificadoUseCase';
+import {
   StatusServicoUseCase,
   StatusServicoResult
 } from '@nfe/application/use-cases/StatusServicoUseCase';
@@ -77,6 +81,8 @@ export type NFeCoreConfig = {
   /**
    * `false` transmite com indSinc=0: a SEFAZ devolve um recibo, consultado depois
    * com `consultarRecibo`. Default: síncrono.
+   * @deprecated A NT 2023.002 v1.02 elimina a autorização assíncrona (rejeição 129):
+   *   testes até 01/02/2027, produção em 05/04/2027. Use o envio síncrono (default).
    */
   readonly sincrono?: boolean;
 };
@@ -491,6 +497,14 @@ export class NFeCore {
       environment: this.environment
     });
     return useCase.consultarPorChave(cnpj, this.uf, chaveAcesso);
+  }
+
+  /**
+   * DANFE Simplificado (operações fora do estabelecimento) ou, com
+   * `formato: 'etiqueta'`, o DANFE Simplificado – Etiqueta (NT 2020.004).
+   */
+  async danfeSimplificado(xmlAutorizado: string, opcoes: DanfeSimplificadoOpcoes = {}): Promise<Buffer> {
+    return new GerarDanfeSimplificadoUseCase().execute(xmlAutorizado, opcoes);
   }
 
   async danfe(xmlAutorizado: string): Promise<Buffer> {

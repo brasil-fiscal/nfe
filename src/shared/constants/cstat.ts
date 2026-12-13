@@ -47,8 +47,10 @@ const CSTAT: Record<number, [string, string]> = {
   111: ['S', 'Consulta cadastro com uma ocorrência'],
   112: ['S', 'Consulta cadastro com mais de uma ocorrência'],
   124: ['S', 'EPEC Autorizado'],
+  126: ['R', 'Enviado lote com mais de 1 NFC-e'],
   127: ['R', 'Enviado lote com mais de 1 NF-e'],
   128: ['S', 'Lote de Evento Processado'],
+  129: ['R', 'A autorização deve ser solicitada de forma síncrona'],
   135: ['S', 'Evento registrado e vinculado a NF-e'],
   136: ['S', 'Evento registrado, mas não vinculado a NF-e'],
   137: ['S', 'Nenhum documento localizado para o Destinatário'],
@@ -59,13 +61,40 @@ const CSTAT: Record<number, [string, string]> = {
   150: ['S', 'Autorizado o uso da NF-e, autorização fora de prazo'],
   151: ['S', 'Cancelamento de NF-e homologado fora de prazo'],
   155: ['S', 'Cancelamento de NF-e homologado fora de prazo'],
+  156: ['R', 'NFC-e não pode ser emitida por contribuinte exclusivo do IBS/CBS'],
+  157: ['R', 'Obrigatório informar CNPJ do emitente para contribuinte exclusivo do IBS/CBS'],
+  158: ['R', 'Proibido informar IEST para contribuinte exclusivo do IBS/CBS'],
+  159: ['R', 'Operação não permitida para contribuinte exclusivo do IBS/CBS. [nItem:999]'],
+  161: ['R', 'Proibido informar ICMS para contribuinte exclusivo do IBS/CBS [nItem:999]'],
+  162: ['R', 'Grupo IBS/CBS obrigatório para contribuinte exclusivo do IBS/CBS [nItem:999]'],
+  163: ['R', 'Emitente possui inscrição estadual ativa no cadastro da UF'],
+  164: ['R', 'Emitente com situação irregular na UF'],
+  166: ['R', 'UF de autorização não permitida para contribuinte exclusivo do IBS/CBS'],
+  170: ['R', 'CNPJ do Autor de Evento com situação irregular na Receita Federal'],
+  178: ['R', 'CNPJ [XX.XXX.XXX/XXXX-DV] do emitente não cadastrado na Receita Federal'],
+  179: ['R', 'CNPJ [XX.XXX.XXX/XXXX-DV] do emitente com situação irregular na Receita Federal'],
+  180: ['R', 'Código Regime Tributário do emitente diverge do cadastro na Receita Federal'],
+  181: ['R', 'CNPJ [XX.XXX.XXX/XXXX-DV] do destinatário não cadastrado na Receita Federal'],
+  182: ['R', 'CNPJ [XX.XXX.XXX/XXXX-DV] do Destinatário com situação irregular na Receita Federal'],
+  183: ['R', 'CNPJ [XX.XXX.XXX/XXXX-DV] do Local de Retirada não cadastrado na Receita Federal'],
+  184: [
+    'R',
+    'CNPJ [XX.XXX.XXX/XXXX-DV] do Local de Retirada com situação irregular na Receita Federal'
+  ],
+  185: ['R', 'CNPJ [XX.XXX.XXX/XXXX-DV] do Local de Entrega não cadastrado na Receita Federal'],
+  186: [
+    'R',
+    'CNPJ [XX.XXX.XXX/XXXX-DV] do Local de Entrega com situação irregular na Receita Federal'
+  ],
+  187: ['R', 'CNPJ [XX.XXX.XXX/XXXX-DV] do Autor de Evento não cadastrado na Receita Federal'],
+  188: ['R', 'Evento de NF-e de contribuinte exclusivo do IBS/CBS deve ser autorizado na SVRS'],
   201: ['R', 'Número máximo de numeração a inutilizar ultrapassou o limite'],
   203: ['R', 'Emissor não habilitado para emissão de NF-e'],
   204: ['R', 'Duplicidade de NF-e [nRec:999999999999999]'],
   205: ['R', 'NF-e está denegada na base de dados da SEFAZ [nRec:999999999999999]'],
-  206: ['R', 'NF-e já está inutilizada na Base de Dados da SEFAZ'],
+  206: ['R', 'Numeração da NF-e já está inutilizada na Base de Dados da SEFAZ'],
   207: ['R', 'CNPJ do emitente inválido'],
-  208: ['R', 'CNPJ informado inválido (DV ou zeros)'],
+  208: ['R', 'CNPJ do destinatário inválido'],
   209: ['R', 'IE do emitente inválida'],
   210: ['R', 'IE do destinatário inválida'],
   211: ['R', 'IE do substituto inválida'],
@@ -94,7 +123,7 @@ const CSTAT: Record<number, [string, string]> = {
   235: ['R', 'Inscrição SUFRAMA inválida'],
   236: ['R', 'Chave de Acesso com dígito verificador inválido'],
   237: ['R', 'CPF do destinatário inválido'],
-  239: ['R', 'Versão do arquivo XML não suportada (NT 2108.004)'],
+  239: ['R', 'Versão do arquivo XML não suportada'],
   240: ['R', 'Irregularidade fiscal do emitente'],
   241: ['R', 'Um número da faixa já foi utilizado'],
   242: ['R', 'Mensagem SOAP inválida'],
@@ -109,8 +138,8 @@ const CSTAT: Record<number, [string, string]> = {
   251: ['R', 'UF/Município destinatário não pertence a SUFRAMA'],
   252: ['R', 'Ambiente informado diverge do Ambiente de recebimento'],
   253: ['R', 'Digito Verificador da chave de acesso composta inválida'],
-  254: ['R', 'NF-e não possui NF referenciada'],
-  255: ['R', 'NF-e possui mais de uma NF referenciada'],
+  254: ['R', 'NF-e complementar não possui NF referenciada'],
+  255: ['R', 'NF-e complementar possui mais de uma NF referenciada'],
   256: ['R', 'Uma NF-e da faixa já está inutilizada na Base de dados da SEFAZ'],
   257: ['R', 'Solicitante não habilitado para emissão da NF-e'],
   258: ['R', 'CNPJ da consulta inválido'],
@@ -123,8 +152,8 @@ const CSTAT: Record<number, [string, string]> = {
   265: ['R', 'Sigla da UF da consulta difere da UF do Web Service'],
   266: ['R', 'Série utilizada não permitida no Web Service'],
   267: ['R', 'Chave de Acesso referenciada inexistente [nRef: xxx]'],
-  268: ['R', 'NF Complementar referencia uma outra NF-e Complementar [nRef: xxx]'],
-  269: ['R', 'CNPJ/CPF Emitente da NF-e difere do CNPJ/CPF da NF Referenciada'],
+  268: ['R', 'NF Complementar referencia uma outra NF-e Complementar'],
+  269: ['R', 'CNPJ/CPF Emitente da NF Complementar difere do CNPJ/CPF da NF Referenciada'],
   270: ['R', 'Código Município do Fato Gerador de ICMS inexistente'],
   271: ['R', 'Código Município do Fato Gerador: difere da UF do emitente'],
   272: ['R', 'Código Município do Emitente inexistente'],
@@ -159,34 +188,30 @@ const CSTAT: Record<number, [string, string]> = {
   302: ['D', 'Irregularidade fiscal do destinatário'],
   303: ['D', 'Destinatário não habilitado a operar na UF'],
   304: ['R', 'Pedido de Cancelamento para NF-e com evento da Suframa'],
-  305: ['R', 'Destinatário bloqueado na UF [NT 2019.001]'],
-  306: ['R', 'IE do destinatário não está ativa na UF [NT 2019.001]'],
+  305: ['R', 'Destinatário bloqueado na UF'],
+  306: ['R', 'IE do destinatário não está ativa na UF'],
   307: ['D', 'Emitente bloqueado pela UF de destino, em operação com consumidor final'],
+  308: ['R', 'CPF inválido para Responsável Técnico do'],
+  309: ['R', 'Nenhum item da NF-e é defensivo agrícola e informada receita de agrotóxico'],
+  310: ['R', 'Informação indevida de Guia de Trânsito Animal'],
+  311: ['R', 'Não Informada Guia de Trânsito Vegetal [nItem: 999]'],
+  312: ['R', 'Informação Indevida de Guia de Trânsito Vegetal'],
   315: ['R', 'Data de Emissão anterior ao início da autorização de Nota Fiscal na UF'],
-  316: [
-    'R',
-    'Chave de Acesso referenciada com a mesma Chave de Acesso da Nota Fiscal atual [nOcor:nnn]'
-  ],
+  316: ['R', 'Chave de Acesso referenciada com a mesma Chave de Acesso da'],
   317: ['R', 'NF modelo 1 referenciada com data de emissão inválida [nOcor:nnn]'],
   318: ['R', 'Contranota de Produtor sem Nota Fiscal referenciada'],
   319: ['R', 'Contranota de Produtor não pode referenciar somente Nota Fiscal de entrada'],
   320: ['R', 'Contranota de Produtor referencia somente NF de outro emitente'],
-  321: [
-    'R',
-    'NF-e de devolução de mercadoria não possui documento fiscal referenciado [nItem: 999]'
-  ],
+  321: ['R', 'NF-e de devolução de mercadoria não possui documento fiscal referenciado'],
   322: ['R', 'NF de produtor referenciada com data de emissão inválida [nOcor:nnn]'],
   323: ['R', 'CNPJ autorizado para download inválido'],
   324: ['R', 'CNPJ do destinatário já autorizado para download'],
   325: ['R', 'CPF autorizado para download inválido'],
   326: ['R', 'CPF do destinatário já autorizado para download'],
-  327: [
-    'R',
-    'CFOP inválido para Nota Fiscal de devolução ou de retorno de mercadoria [nItem: 999]'
-  ],
+  327: ['R', 'CFOP inválido para Nota Fiscal com finalidade de devolução de mercadoria[nItem:nnn]'],
   328: [
     'R',
-    'CFOP de devolução de mercadoria para NF-e que não é de devolução ou de retorno de mercadoria [nItem: 999]'
+    'CFOP de devolução de mercadoria para NF-e que não tem finalidade de devolução de mercadoria [nItem:nnn]'
   ],
   329: ['R', 'Número da DI /DSI inválido'],
   330: ['R', 'Informar o Valor da AFRMM na importação por via marítima'],
@@ -219,7 +244,7 @@ const CSTAT: Record<number, [string, string]> = {
   348: ['R', 'NFC-e com grupo RECOPI'],
   349: ['R', 'Número RECOPI não informado'],
   350: ['R', 'Número RECOPI inválido'],
-  351: ['R', 'Valor do ICMS da Operação no CST=51 difere do produto BC e Alíquota [ nItem: 999]'],
+  351: ['R', 'Valor do ICMS da Operação no CST=51 difere do produto BC e Alíquota [nItem: 999]'],
   352: [
     'R',
     'Valor do ICMS Diferido no CST=51 difere do produto Valor ICMS Operação e percentual diferimento [nItem: 999]'
@@ -230,12 +255,12 @@ const CSTAT: Record<number, [string, string]> = {
   ],
   354: [
     'R',
-    'Informado grupo de devolução de tributos para NF-e que não tem finalidade de devolução de mercadoria [nItem: 999]'
+    'Informado grupo de devolução de tributos para NF-e que não tem finalidade de devolução de mercadoria'
   ],
   355: ['R', 'Informar o local de saída do Pais no caso da exportação'],
   356: ['R', 'Informar o local de saída do Pais somente no caso da exportação'],
   357: ['R', 'Chave de Acesso do grupo de Exportação Indireta inexistente [nRef: xxx]'],
-  358: ['R', 'Chave de Acesso do grupo de Exportação Indireta cancelada ou denegada [nRef: xxx ]'],
+  358: ['R', 'Chave de Acesso do grupo de Exportação Indireta cancelada ou denegada [nRef: xxx]'],
   359: ['R', 'NF-e de venda a Órgão Público sem informar a Nota de Empenho'],
   360: ['R', 'NF-e com Nota de Empenho inválida para a UF'],
   361: ['R', 'NF-e com Nota de Empenho inexistente na UF'],
@@ -254,7 +279,7 @@ const CSTAT: Record<number, [string, string]> = {
     'R',
     'Descrição do primeiro item diferente de NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL [nItem:nnn]'
   ],
-  374: ['R', 'CFOP incompatível com o grupo de tributação [nItem: nnn]'],
+  374: ['R', 'CFOP incompatível com o grupo de tributação [nItem:999]'],
   375: ['R', 'NF-e com lançamento relativo a Cupom Fiscal referencia uma NFC-e [nItem: nnn]'],
   376: ['R', 'Data do Desembaraço Aduaneiro inválida [nItem: nnn]'],
   377: ['R', 'Código de País do destinatário inexistente'],
@@ -273,7 +298,7 @@ const CSTAT: Record<number, [string, string]> = {
   387: ['R', 'Código de Enquadramento Legal do IPI inválido [nItem:nnn]'],
   388: [
     'R',
-    'Código de Situação Tributária do IPI incompatível com o Código de Enquadramento Legal do IPI [nItem:nnn]'
+    'Código de Situação Tributária do IPI incompatível com o Código de Enquadramento Legal do IPI [nItem: nnn]'
   ],
   389: ['R', 'Código Município ISSQN inexistente [nItem:nnn]'],
   390: ['R', 'Nota Fiscal com grupo de devolução de Tributos [nItem: nnn]'],
@@ -292,35 +317,33 @@ const CSTAT: Record<number, [string, string]> = {
     'R',
     'Parâmetro de Identificação do destinatário no QR-Code para Nota Fiscal sem identificação do destinatário'
   ],
-  400: [
-    'R',
-    'Parâmetro do QR-Code não está no formato hexadecimal: [Nome do parâmetro do QR Code: xxx)]'
-  ],
+  400: ['R', 'Parâmetro do QR-Code não está no formato hexadecimal (dhEmi)'],
   401: ['R', 'CPF do emitente inválido'],
   402: ['R', 'XML da área de dados com codificação diferente de UTF-8'],
   403: ['R', 'O grupo de informações da NF-e avulsa é de uso exclusivo do Fisco'],
   404: ['R', 'Uso de prefixo de namespace não permitido'],
-  407: ['R', 'NFC-e com qrCode na versão 3'],
+  407: ['R', 'CPF do Emitente somente no serviço de Nota Fiscal Avulsa no site do Fisco'],
   408: ['R', 'Evento não disponível para Autor pessoa física'],
-  410: ['R', 'UF informada no campo cUF não é atendida pelo WebService (NT 2018.004)'],
+  410: ['R', 'UF informada no campo cUF não é atendida pelo WebService'],
   417: ['R', 'Total do ICMS superior ao valor limite estabelecido'],
   418: ['R', 'Total do ICMS ST superior ao valor limite estabelecido'],
   421: ['R', 'Informado o CNPJ/CPF do Emitente'],
   422: ['R', 'Informado o CNPJ/CPF do Destinatário'],
   423: ['R', 'CNPJ/CPF já está autorizado a acessar o XML da NF-e'],
-  434: ['R', 'NF-e sem indicativo do intermediador (NT 2020.006)'],
-  435: ['R', 'NF-e não pode ter o indicativo do intermediador (NT 2020.006)'],
-  436: ['R', 'Informado 99-Outros como meio de pagamento (NT 2020.006)'],
+  434: ['R', 'NF-e sem indicativo do intermediador'],
+  435: ['R', 'NF-e não pode ter o indicativo do intermediador'],
+  436: ['R', 'Informado 99-Outros como meio de pagamento'],
   437: ['R', 'CNPJ da instituição de pagamento inválido'],
   438: [
     'R',
-    'Obrigatória as informações do intermediador da transação para operação por site de terceiros (NT 2020.006)'
+    'Obrigatória as informações do intermediador da transação para operação por site de terceiros'
   ],
   439: [
     'R',
-    'Informações do intermediador da transação para operação por site de terceiros preenchido indevidamente (NT 2020.006)'
+    'Informações do intermediador da transação para operação por site de terceiros preenchido indevidamente'
   ],
-  440: ['R', 'CNPJ do intermediador da transação inválido (NT 2020.006)'],
+  440: ['R', 'CNPJ do intermediador da transação inválido'],
+  441: ['R', 'Descrição do pagamento obrigatória para meio de pagamento 99- outros'],
   443: ['R', 'Código da bandeira de cartão de crédito e/ou débito inexistente'],
   444: ['R', 'NFC-e com qrCode na versão 2 para Pessoa Física'],
   445: ['R', 'Parâmetro assinatura não deve ser informado no qrCode'],
@@ -346,9 +369,10 @@ const CSTAT: Record<number, [string, string]> = {
   466: ['R', 'Evento com Tipo de Autor incompatível'],
   467: ['R', 'Dados da NF-e divergentes do EPEC [tag: xxxx]'],
   468: ['R', 'NF-e com Tipo Emissão = 4, sem EPEC correspondente'],
-  471: ['R', 'Informado NCM=00 indevidamente'],
+  471: ['R', 'Informado NCM=00 indevidamente (NT 2014/004) [nItem: 999]'],
   472: ['R', 'CPF consultado difere do CPF do Certificado Digital'],
   474: ['R', 'Parâmetro assinatura deve ser informado no qrCode'],
+  475: ['R', 'Operação não permitida para não contribuinte [nItem:999]'],
   476: ['R', 'Código da UF diverge da UF da primeira NF-e do Lote'],
   477: ['R', 'Código do órgão diverge do órgão do primeiro evento do Lote'],
   478: ['R', 'Local da entrega não informado para faturamento direto de veículos novos'],
@@ -371,6 +395,8 @@ const CSTAT: Record<number, [string, string]> = {
   489: ['R', 'CNPJ informado inválido (DV ou zeros)'],
   490: ['R', 'CPF informado inválido (DV ou zeros)'],
   491: ['R', 'Tipo de Evento inválido para o ambiente de autorização'],
+  492: ['R', 'O verEvento informado inválido'],
+  493: ['R', 'Evento não atende o Schema XML específico'],
   494: ['R', 'Chave de Acesso Inexistente [chNFe:999...999]'],
   495: ['R', 'CPF do Emitente com Série incompatível'],
   496: ['R', 'A chave de acesso da NF-e informada no evento está com código de tpEmis inválido'],
@@ -402,7 +428,7 @@ const CSTAT: Record<number, [string, string]> = {
   ],
   522: ['R', 'Chave de Acesso referenciada com UF inválida[nOcor:nnn]'],
   523: ['R', 'CFOP não é de Operação Estadual e UF emitente igual à UF destinatário [nItem: 999]'],
-  524: ['R', 'Chave de Acesso referenciada com Ano-Mês inválido [nOcor: 999]'],
+  524: ['R', 'Chave de Acesso referenciada com Ano-Mês inválido[nOcor:nnn]'],
   525: ['R', 'CFOP de Importação e não informado dados da DI [nItem: 999]'],
   526: ['R', 'Consulta a uma Chave de Acesso muito antiga'],
   527: ['R', 'Operação de Exportação com informação de ICMS incompatível'],
@@ -422,7 +448,7 @@ const CSTAT: Record<number, [string, string]> = {
   538: ['R', 'Total do IPI difere do somatório dos itens'],
   539: [
     'R',
-    'Duplicidade de NF-e com diferença na Chave de Acesso [chNFe: 99999999999999999999999999999999999999999999][nRec:999999999999999]'
+    'Duplicidade de NF-e com diferença na Chave de Acesso [chNFe: 99999999999999999999999999999999999999999999][nRec:9999999999999 99]'
   ],
   540: ['R', 'CPF do Local de Retirada inválido'],
   541: ['R', 'CPF do Local de Entrega inválido'],
@@ -436,7 +462,7 @@ const CSTAT: Record<number, [string, string]> = {
   549: ['R', 'CNPJ da NF referenciada de produtor inválido [nOcor: 999]'],
   550: ['R', 'CPF da NF referenciada de produtor inválido'],
   551: ['R', 'IE da NF referenciada de produtor inválido'],
-  552: ['R', 'Chave de Acesso referenciada com CNPJ/CPF inválido [nOcor:nnn]'],
+  552: ['R', 'Chave de Acesso referenciada com CNPJ/CPF inválido[nOcor:nnn]'],
   553: ['R', 'Tipo autorizador do recibo diverge do Órgão Autorizador'],
   554: ['R', 'IE do Emitente informada como ISENTO indevidamente'],
   556: [
@@ -446,7 +472,7 @@ const CSTAT: Record<number, [string, string]> = {
   557: ['R', 'A Justificativa de entrada em contingência deve ser informada'],
   558: ['R', 'Data de entrada em contingência posterior a data de recebimento'],
   559: ['R', 'UF do Transportador não informada'],
-  560: ['R', 'CNPJ base/CPF do emitente difere do CNPJ base/CPF da primeira NF-e do lote recebido'],
+  560: ['R', 'CNPJ Base/CPF do emitente difere do CNPJ Base/CPF da primeira NF-e do lote recebido'],
   561: ['R', 'Mês de Emissão informado na Chave de Acesso difere do Mês de Emissão da NF-e'],
   562: ['R', 'Código Numérico informado na Chave de Acesso difere do Código Numérico da NF-e'],
   563: ['R', 'Já existe pedido de Inutilização com a mesma faixa de inutilização'],
@@ -454,7 +480,7 @@ const CSTAT: Record<number, [string, string]> = {
   565: ['R', 'Falha no schema XML – inexiste a tag raiz esperada para o lote de NF-e'],
   566: ['R', 'NF-e de devolução com valor do FCP superior a NF-e devolvida'],
   567: ['R', 'NF-e de devolução com valor do ICMS da UF Destino superior a NF-e devolvida'],
-  568: ['R', 'Falha no schema XML – inexiste atributo versao na tag raiz do lote de NF-e'],
+  568: ['R', 'Falha no schema XML – inexiste atributo versao na tag raiz do lote de NF- e'],
   569: ['R', 'Data de entrada em contingência muito atrasada'],
   570: ['R', 'Tipo de Emissão 3, 6 ou 7 só é válido nas contingências SCAN/SVC'],
   571: ['R', 'Processo de emissão pelo Fisco com Certificado de Transmissão incompatível'],
@@ -483,7 +509,7 @@ const CSTAT: Record<number, [string, string]> = {
   591: ['R', 'Informado CSOSN para emissor que não é do Simples Nacional (CRT diferente de 1)'],
   592: ['R', 'A NF-e deve ter pelo menos um item de produto sujeito ao ICMS'],
   593: ['R', 'CNPJ-Base consultado difere do CNPJ-Base do Certificado Digital'],
-  594: ['R', 'O número de sequência do evento informado é maior que o permitido'],
+  594: ['R', 'O número de sequencia do evento informado é maior que o permitido'],
   595: ['R', 'Obrigatória a informação da justificativa do evento'],
   596: ['R', 'Evento apresentado fora do prazo: [prazo vigente]'],
   597: ['R', 'CFOP de Importação e não informado dados de IPI'],
@@ -502,7 +528,7 @@ const CSTAT: Record<number, [string, string]> = {
   607: ['R', 'Total do ISS difere do somatório dos itens'],
   608: ['R', 'Total do PIS difere do somatório dos itens sujeitos ao ISSQN'],
   609: ['R', 'Total da COFINS difere do somatório dos itens sujeitos ao ISSQN'],
-  610: ['R', 'Total da NF difere do somatório dos Valores que compõem o valor Total da NF'],
+  610: ['R', 'Total da NF difere do somatório dos Valores compõe o valor Total da NF'],
   611: ['R', 'GTIN (cEAN) inválido [nItem:999]'],
   612: ['R', 'GTIN da unidade tributável (cEANTrib) inválido [nItem:999]'],
   613: ['R', 'Chave de Acesso difere da existente em BD'],
@@ -554,20 +580,32 @@ const CSTAT: Record<number, [string, string]> = {
   657: ['R', 'Data de Pagamento inválida [nOcor:999]'],
   658: ['R', 'UF do destinatário da Chave de Acesso diverge da UF autorizadora'],
   659: ['R', 'Ano-Mês da Data de Emissão diverge do Ano_Mês da Chave de Acesso'],
-  660: ['R', 'CFOP de Combustível e não informado grupo de combustível da NF-e [nItem: nnn]'],
+  660: ['R', 'CFOP de Combustível e não informado grupo de combustível da NF- e [nItem: nnn]'],
   661: ['R', 'NF-e já existente para o número do EPEC informado'],
   662: ['R', 'Numeração do EPEC está inutilizada na Base de Dados da SEFAZ'],
   663: [
     'R',
     'Alíquota do ICMS com valor superior a 4 por cento na operação de saída interestadual com produtos importados [nItem: 999]'
   ],
+  664: [
+    'R',
+    'Informado código de crédito presumido (cCredPresumido) incorreto, inexistente ou incompatível na UF [nItem: nnn]'
+  ],
+  665: [
+    'R',
+    'Não informado código de benefício fiscal de redução de BC (cBenefRBC) quando percentual de redução de BC for maior que zero'
+  ],
+  666: [
+    'R',
+    'Informado código de benefício fiscal de redução de BC (cBenefRBC) incorreto, inexistente ou incompatível na UF [nItem: nnn]'
+  ],
   667: ['R', 'Processo de Emissão pelo PAA incompatível com a Série da NF'],
   669: ['R', 'Ambiente de autorização inválido para'],
   670: ['R', 'CNPJ do PAA inválido'],
   671: ['R', 'Provedor de Assinatura e Autorização não existe na base da SEFAZ'],
-  672: ['R', 'Emitente não associado ao PAA'],
-  678: ['R', 'NF referenciada com UF diferente desta NF-e'],
-  679: ['R', 'Chave de Acesso referenciada com Modelo inválido [nItem:nnn]'],
+  672: ['R', 'NF-e com DANFE Simplificado Tipo 2 com versão de qrCode não permitida'],
+  678: ['R', 'NF referenciada com UF diferente da NF-e complementar'],
+  679: ['R', 'Chave de Acesso referenciada com Modelo inválido[nOcor:nnn]'],
   680: ['R', 'Chave de Acesso referenciada em duplicidade na NF-e [nOcor:nnn]'],
   681: ['R', 'Duplicidade de NF Modelo 1 referenciada (CNPJ, Modelo, Série e Número) [nOcor: nnn]'],
   682: [
@@ -580,7 +618,7 @@ const CSTAT: Record<number, [string, string]> = {
     'Duplicidade de Cupom Fiscal referenciado (Modelo, Número de Ordem e COO) [nOcor: 999]'
   ],
   685: ['R', 'Total do Valor Aproximado dos Tributos difere do somatório dos itens'],
-  686: ['R', 'NF Complementar referencia Nota cancelada [nRef: xxx]'],
+  686: ['R', 'NF Complementar referencia uma NF-e cancelada'],
   687: ['R', 'NF Complementar referencia uma NF-e denegada'],
   688: ['R', 'NF referenciada de Produtor com IE inexistente [nRef: xxx]'],
   689: ['R', 'NF referenciada de Produtor com IE não vinculada ao CNPJ/CPF informado [nRef: xxx]'],
@@ -600,17 +638,21 @@ const CSTAT: Record<number, [string, string]> = {
     'R',
     'Percentual do ICMS Interestadual para a UF de destino difere do previsto para o ano da Data de Emissão [nItem: 999]'
   ],
-  701: ['R', 'Não informado Nota Fiscal referenciada (CFOP de Exportação Indireta) [nItem: nnn]'],
+  700: [
+    'R',
+    'Total da quantidade tributada do ICMS monofásico próprio difere do somatório dos itens'
+  ],
+  701: [
+    'R',
+    'Não informado Nota Fiscal referenciada (Lançamento relativo a Cupom Fiscal) [nItem: nnn]'
+  ],
   702: ['R', 'NFC-e não é aceita pela UF do Emitente'],
   703: ['R', 'Data-Hora de Emissão posterior ao horário de recebimento'],
   704: ['R', 'NFC-e com Data-Hora de emissão atrasada'],
   705: ['R', 'NFC-e com data de entrada/saída'],
   706: ['R', 'NFC-e para operação de entrada'],
   707: ['R', 'NFC-e para operação interestadual ou com o exterior'],
-  708: [
-    'R',
-    'NFC-e ou NF-e com DANFE Simplificado Tipo 2 não pode referenciar documento fiscal [nItem: 999]'
-  ],
+  708: ['R', 'NFC-e ou NF-e com DANFE Simplificado Tipo 2 não pode referenciar documento fiscal'],
   709: ['R', 'NFC-e com formato de DANFE inválido'],
   710: ['R', 'NF-e com formato de DANFE inválido'],
   711: ['R', 'NF-e com contingência off-line'],
@@ -625,6 +667,10 @@ const CSTAT: Record<number, [string, string]> = {
   720: ['R', 'Na operação com Exterior deve ser informada tag idEstrangeiro'],
   721: ['R', 'Informado idEstrangeiro e Operação não é com consumidor final'],
   722: ['R', 'CFOP de Transporte Inexistente'],
+  723: [
+    'R',
+    'Total da quantidade tributada do ICMS monofásico sujeito a retenção difere do somatório dos itens'
+  ],
   724: ['R', 'NF-e sem o nome do destinatário'],
   725: ['R', 'NFC-e com CFOP inválido[nItem:nnn]'],
   726: ['R', 'NF-e sem a informação de endereço do destinatário'],
@@ -645,9 +691,14 @@ const CSTAT: Record<number, [string, string]> = {
   741: ['R', 'NFC-e com Partilha de ICMS entre UF'],
   742: ['R', 'NFC-e com grupo do IPI'],
   743: ['R', 'NFC-e com grupo do II'],
-  745: ['R', 'NF-e sem grupo do PIS [nItem:nnn]'],
+  744: [
+    'R',
+    'Total da quantidade tributada do ICMS monofásico retido anteriormente difere do somatório dos itens'
+  ],
+  745: ['R', 'NF-e sem grupo do PIS'],
   746: ['R', 'NFC-e com grupo do PIS-ST'],
-  748: ['R', 'NF-e sem grupo da COFINS [nItem:nnn]'],
+  747: ['R', 'Não permitido o preenchimento do grupo de UF de origem do combustível [nItem:999]'],
+  748: ['R', 'NF-e sem grupo da COFINS'],
   749: ['R', 'NFC-e com grupo da COFINS-ST'],
   750: [
     'R',
@@ -672,13 +723,23 @@ const CSTAT: Record<number, [string, string]> = {
   761: ['R', 'Código de Produto ANP inexistente [nItem: 999]'],
   762: ['R', 'NFC-e com dados de compras (Empenho, Pedido, Contrato)'],
   763: ['R', 'NFC-e com dados de aquisição de Cana'],
+  764: ['R', 'Solicitada resposta síncrona para Lote com mais de uma NF-e (indSinc=1)'],
   765: ['R', 'Lote só poderá conter NF-e ou NFC-e'],
   766: ['R', 'Item com CST indevido [nItem:nnn]'],
+  767: ['R', 'Obrigatório o preenchimento da Quantidade tributada [nItem:999]'],
+  768: ['R', 'Obrigatório o preenchimento da Quantidade tributada sujeita a retenção [nItem:999]'],
+  769: [
+    'R',
+    'Obrigatório o preenchimento da Quantidade tributada retida anteriormente [nItem:999]'
+  ],
   770: ['R', 'CFOP Inexistente [nItem:nnn]'],
   771: ['R', 'Informado idEstrangeiro em operação interestadual'],
   772: ['R', 'Operação Interestadual e UF de destino igual à UF de origem'],
   773: ['R', 'Operação Interna e UF de destino difere da UF de origem'],
-  774: ['R', 'NFC-e com indicador de item não participante do total [nItem: 999]'],
+  774: [
+    'R',
+    'NFC-e ou NF-e com DANFE Simplificado Tipo 2 (tag:tpImp=6) com indicador de item não participante do total [nItem: 999]'
+  ],
   775: ['R', 'Modelo da NFC-e diferente de 65'],
   776: ['R', 'Emissão por PAA deve ser assinada pelo CNPJ do Provedor de Assinatura'],
   777: [
@@ -689,6 +750,7 @@ const CSTAT: Record<number, [string, string]> = {
   779: ['R', 'NFC-e com NCM incompatível [nItem: 999]'],
   780: ['R', 'Total da NFC-e superior ao valor limite estabelecido pela SEFAZ [Limite]'],
   781: ['R', 'Emissor não habilitado para emissão da NFC-e'],
+  782: ['R', 'CSOSN inválido para emitente MEI (CRT=4) [nItem:nnn]'],
   783: ['R', 'NFC-e não é autorizada pela SVC'],
   784: ['R', 'NFC-e não permite o evento de Carta de Correção'],
   785: ['R', 'NFC-e com entrega a domicílio não permitida pela UF'],
@@ -737,6 +799,9 @@ const CSTAT: Record<number, [string, string]> = {
     'R',
     'Unidade Tributável incompatível com o NCM informado na operação com Comércio Exterior [nItem: 999]'
   ],
+  818: ['R', 'CNPJ incorreto na assinatura da NFF'],
+  819: ['R', 'Informação de Solicitação de NFF não pode estar preenchido'],
+  820: ['R', 'Informado produto fiscal de NFF'],
   821: ['R', 'Data-Hora de Entrega superior a data de emissão do evento'],
   822: ['R', 'Data-Hora do Hash do Comprovante de Entrega superior a data de emissão do evento'],
   823: ['R', 'Data-Hora de Entrega inferior a data de emissão da NF-e'],
@@ -748,6 +813,36 @@ const CSTAT: Record<number, [string, string]> = {
   829: ['R', 'Condição de uso não informado para o tipo de autorização de uso'],
   830: ['R', 'Não permitido preencher o campo Condição de Uso'],
   831: ['R', 'Transportador Contratado não autorizado a a liberar acesso a NF-e'],
+  832: ['R', 'CNPJ incorreto na transmissão da NFF'],
+  833: ['R', 'Informada embalagem do produto'],
+  834: ['R', 'Informação de Solicitação de NFF não preenchida'],
+  835: ['R', 'Em algum item da NF-e foi informado produto'],
+  836: ['R', 'Não informada Guia de Trânsito Animal [nItem: 999]'],
+  837: ['R', 'Guia de trânsito inválida'],
+  838: ['R', 'Guia de trânsito já utilizada'],
+  839: ['R', 'Madeira sem documento de origem'],
+  840: ['R', 'NCM de medicamento e não informado o grupo de medicamento (med) [nItem:nnn]'],
+  841: ['R', 'Código do Tipo de Veículo Inexistente [nItem:nnn]'],
+  842: ['R', 'Código da espécie de Veículo Inexistente [nItem:nnn]'],
+  843: ['R', 'Código da espécie de Veículo incompatível com o tipo do Veículo. [nItem:nnn]'],
+  844: ['R', 'Código de Item da Lista de Serviços inexistente. [nItem:nnn]'],
+  845: ['R', 'O Grupo Transportador não pode ser preenchido para Modalidade do frete informada'],
+  846: [
+    'R',
+    'Transporte próprio por conta do Remetente e CNPJ Base ou CPF do Transportador difere do CNPJ Base ou CPF do Remetente'
+  ],
+  847: [
+    'R',
+    'Transporte não é próprio por conta do Remetente e CNPJ Base ou CPF do Transportador igual ao CNPJ Base ou CPF do Remetente'
+  ],
+  848: [
+    'R',
+    'Transporte próprio por conta do Destinatário e CNPJ Base ou CPF do Transportador difere do CNPJ Base ou CPF do Destinatário'
+  ],
+  849: [
+    'R',
+    'Transporte não é próprio por conta do Destinatário e CNPJ Base ou CPF do Transportador igual ao CNPJ Base ou CPF do Destinatário'
+  ],
   850: [
     'R',
     'Data de vencimento da parcela não informada ou menor que a Data de vencimento da parcela anterior [nOcor: 999]'
@@ -760,7 +855,7 @@ const CSTAT: Record<number, [string, string]> = {
     'R',
     'Somatório percentuais de GLP derivado do petróleo, GLGNn e GLGNi diferente de 100 [nItem: 999]'
   ],
-  856: ['R', 'Emissão por PAA com Assinatura RSA inválida'],
+  856: ['R', 'Campo valor de partida não preenchido para produto GLP [nItem: 999]'],
   857: ['R', 'Informado Duplicata Mercantil como Forma de Pagamento'],
   858: ['R', 'Grupo de Tributação informado indevidamente [nItem: 999]'],
   859: [
@@ -802,22 +897,19 @@ const CSTAT: Record<number, [string, string]> = {
   880: ['R', 'Percentual de FCP igual a zero [nItem: 999]'],
   881: ['R', 'Percentual de FCPST igual a zero [nItem: 999]'],
   882: ['R', 'GTIN (cEAN) com prefixo inválido [nItem:999]'],
-  883: ['R', 'GTIN (cEAN) sem informação [nItem:999]'],
+  883: ['R', 'GTIN (cEAN) sem informação [nItem: 999]'],
   884: ['R', 'GTIN da unidade tributável (cEANTrib) com prefixo inválido [nItem:999]'],
   885: ['R', 'GTIN informado, mas não informado o GTIN da unidade tributável [nItem:999]'],
   886: ['R', 'GTIN da unidade tributável informado, mas não informado o GTIN [nItem:999]'],
   887: ['R', 'Item de Serviço e informado GTIN diferente de SEM GTIN [nItem: 999]'],
   888: ['R', 'GTIN da unidade tributável (cEANTrib) sem informação [nItem:999]'],
-  889: [
-    'R',
-    'Obrigatória a informação do GTIN para o produto [nItem:999] (eliminada pela NT 2021.003)'
-  ],
+  889: ['R', 'Obrigatória a informação do GTIN para o produto [nItem: 999]'],
   890: ['R', 'GTIN inexistente no Cadastro Centralizado de GTIN (CCG) [nItem:999]'],
   891: ['R', 'GTIN incompatível com a NCM [nItem:999; NCM esperada: 99999999]'],
   892: ['R', 'GTIN incompatível com CEST [nItem:999; CEST esperado: 9999999]'],
   893: [
     'R',
-    'Grupo de informações do Provedor de Assinatura e Autorização informado indevidamente'
+    'GTIN da unidade tributável diverge do GTIN Contido cadastrado no CCG [nItem:999; GTIN Contido esperado: 99999999999999]'
   ],
   894: [
     'R',
@@ -831,6 +923,7 @@ const CSTAT: Record<number, [string, string]> = {
     'R',
     'GTIN da unidade tributável incompatível com CEST [nItem:999; CEST esperado: 9999999]'
   ],
+  897: ['R', 'Código numérico em formato inválido'],
   899: ['R', 'Informado incorretamente o campo meio de pagamento'],
   900: [
     'R',
@@ -840,10 +933,13 @@ const CSTAT: Record<number, [string, string]> = {
   902: ['R', 'Valor Liquido da Fatura difere do Valor Original menos o Valor do Desconto'],
   904: ['R', 'Informado indevidamente campo valor de pagamento'],
   905: ['R', 'Campos do grupo Fatura não informados'],
-  906: [
+  906: ['R', 'Não informados os campos para informações do ICMS Efetivo. [nItem: nnn]'],
+  907: [
     'R',
-    'Não informados os campos para informações do ICMS Efetivo. [nItem: nnn] [ NT 2018.005]'
+    'Grupo de combustível não pode ter o índice de mistura do Biocombustível. [nItem:999]'
   ],
+  908: ['R', 'Obrigatório o preenchimento do índice de mistura do Biocombustível. [nItem:999]'],
+  909: ['R', 'Obrigatório o preenchimento do grupo de UF de origem do combustível [nItem:999]'],
   910: ['R', 'Chave de Acesso NF-e Substituta inválida (CNPJ/CPF)'],
   911: ['R', 'Chave de Acesso NF-e Substituta incorreta (CNPJ/CPF)'],
   912: ['R', 'NF-e Substituta inexistente [NT 2018.004]'],
@@ -870,76 +966,105 @@ const CSTAT: Record<number, [string, string]> = {
   ],
   919: ['R', 'Item da NF-e Substituta difere do mesmo item da NF-e a ser cancelada. [NT 2018.004]'],
   920: ['R', 'Tipo de Emissão inválido no Cancelamento por Substituição [NT 2018.004]'],
-  922: [
-    'R',
-    'Contranota de Produtor só pode referenciar NF-e ou NF de Produtor Modelo 4 [NT 2019.001]'
-  ],
+  922: ['R', 'Contranota de Produtor só pode referenciar NF-e ou NF de Produtor Modelo 4'],
   923: [
     'R',
-    'Referenciado documento de operação interna em operação interestadual ou com o exterior [NT 2019.001]'
+    'Referenciado documento de operação interna em operação interestadual ou com o exterior'
   ],
-  924: ['R', 'Informado Cupom Fiscal referenciado. [NT 2019.001]'],
+  924: ['R', 'Informado Cupom Fiscal referenciado'],
   925: [
     'R',
-    'NF-e com identificação de estrangeiro e inscrição estadual informada para destinatário [NT 2019.001]'
+    'NF-e com identificação de estrangeiro e inscrição estadual informada para destinatário'
   ],
-  926: ['R', 'Operação com Exterior e país de destino igual a Brasil. [NT 2019.001]'],
-  927: ['R', 'Número do item fora da ordem sequencial. [NT 2019.001]'],
-  928: [
-    'R',
-    'Informado código de benefício fiscal para CST sem benefício fiscal [nItem: nnn] [NT 2019.001]'
-  ],
-  929: [
-    'R',
-    'Informado CST de diferimento sem as informações de diferimento [nItem: nnn] [NT 2019.001]'
-  ],
-  930: [
-    'R',
-    'CST com benefício fiscal e não informado o código de benefício fiscal [nItem: nnn] [NT 2019.001]'
-  ],
-  931: [
-    'R',
-    'CST não corresponde ao tipo de código de benefício fiscal [nItem: nnn] [NT 2019.001]'
-  ],
+  926: ['R', 'Operação com Exterior e país de destino igual a Brasil'],
+  927: ['R', 'Número do item fora da ordem sequencial'],
+  928: ['R', 'Informado código de benefício fiscal para CST sem benefício fiscal [nItem: nnn]'],
+  929: ['R', 'Informado CST de diferimento sem as informações de diferimento [nItem: nnn]'],
+  930: ['R', 'CST com benefício fiscal e não informado o código de benefício fiscal [nItem: nnn]'],
+  931: ['R', 'CST não corresponde ao tipo de código de benefício fiscal [nItem: nnn]'],
   932: [
     'R',
-    'Informada modalidade de determinação da BC da ST como MVA e não informado o campo pMVAST [nItem: nnn] [NT 2019.001]'
+    'Informada modalidade de determinação da BC da ST como MVA e não informado o campo pMVAST [nItem: nnn]'
   ],
   933: [
     'R',
-    'Informada modalidade de determinação da BC da ST diferente de MVA e informado o campo pMVAST [nItem: nnn] [NT 2019.001]'
+    'Informada modalidade de determinação da BC da ST diferente de MVA e informado o campo pMVAST [nItem: nnn]'
   ],
-  934: [
-    'R',
-    'Não informado valor do ICMS desonerado ou o Motivo de desoneração [nItem: nnn] [NT 2019.001]'
-  ],
+  934: ['R', 'Não informado valor do ICMS desonerado ou o Motivo de desoneração [nItem: nnn]'],
   935: [
     'R',
-    'Valor total da Base de Cálculo superior ao valor limite estabelecido [Valor Limite: R$ XXX.XXX,XX] (valor definido pela UF) [NT 2019.001]'
+    'Valor total da Base de Cálculo superior ao valor limite estabelecido [Valor Limite: R$ XXX.XXX,XX] (valor definido pela UF)'
   ],
   936: ['R', 'Razão Social do emitente diverge do informado no cadastro da SEFAZ'],
-  938: [
-    'R',
-    'Não informada BCST, pST e ICMSST retido na operação anterior [nItem: 999] [NT 2018.005]'
-  ],
+  938: ['R', 'Não informada BCST, pST e ICMSST retido na operação anterior [nItem: 999]'],
   939: ['R', 'Pedido de Cancelamento para NF-e com evento de Averbação para Exportação'],
   940: ['R', 'Pedido de Cancelamento para NF-e com evento Financeiro'],
+  941: ['R', 'Número do Regime especial inválido'],
+  942: ['R', 'IE do local de retirada não cadastrada'],
+  943: ['R', 'IE do local de retirada não vinculada ao CNPJ'],
+  944: ['R', 'IE do local de retirada não vinculada ao CPF'],
+  945: ['R', 'IE do local de entrega não cadastrada'],
   946: ['R', 'Informado código de benefício fiscal incorreto ou inexistente na UF [nItem: nnn]'],
+  947: ['R', 'IE do local de entrega não vinculada ao CNPJ'],
+  948: ['R', 'IE do local de entrega não vinculada ao CPF'],
+  949: ['R', 'NFC-e sem preenchimento das Informações Adicionais de Interesse do Fisco'],
+  950: [
+    'R',
+    'Informações Adicionais de Interesse do Fisco abaixo do tamanho mínimo exigido pela UF'
+  ],
+  951: [
+    'R',
+    'Chave de Acesso referenciada com código numérico zerado não permitida para finalidade diferente de normal. [nOcor:nnn]'
+  ],
+  952: ['R', 'Chave de Acesso referenciada com a mesma Chave Natural da'],
+  953: ['R', 'Informado ECF referenciado para CFOP 5.929 em UF que não permite essa referência'],
+  954: ['R', 'Chave de Acesso referenciada não permitida para esta operação[nOcor:nnn]'],
+  955: ['R', 'Chave de Acesso referenciada com código numérico não zerado [nOcor:nnn]'],
+  956: [
+    'R',
+    'Chave de Acesso referenciada com código numérico zerado não permitida na UF [nOcor:nnn]'
+  ],
+  957: ['R', 'Tipo de emissão incompatível com o Processo de Emissão'],
+  958: [
+    'R',
+    'Somatório dos percentuais originários para a UF do combustível diverge de 100. [nItem:999]'
+  ],
+  959: [
+    'R',
+    'NF-e não pode ter preenchimento de Grupo de Tributação do ICMS monofásica sobre combustíveis. [nItem:999]'
+  ],
   960: [
     'R',
     'Obrigatório o preenchimento de Grupo de Tributação do ICMS monofásica sobre combustíveis. [nItem: 999]'
   ],
-  961: ['R', 'CNPJ transacional do pagamento inválido'],
+  961: [
+    'R',
+    'Alíquota adrem do imposto difere do definido na legislação para o produto. [nItem:999]'
+  ],
+  962: ['R', 'Valor do ICMS próprio difere do calculado. [nItem:999]'],
+  963: [
+    'R',
+    'Alíquota adrem do imposto com retenção difere do definido na legislação para o produto. [nItem:999]'
+  ],
+  964: ['R', 'Valor do ICMS com retenção difere do calculado. [nItem:999]'],
+  965: [
+    'R',
+    'Alíquota adrem do imposto retido anteriormente difere do definido na legislação para o produto. [nItem:999]'
+  ],
   966: ['R', 'Obrigatório o preenchimento da origem da mercadoria [nItem: 999]'],
-  970: ['R', 'Código de País inexistente [local de retirada/entrega] [NT 2018.005]'],
-  971: ['R', 'IE inválida [local de retirada/entrega] [NT 2018.005]'],
-  972: ['R', 'Obrigatória as informações do responsável técnico [NT 2018.005]'],
-  973: ['R', 'CNPJ do responsável técnico inválido [NT 2018.005]'],
-  974: ['R', 'CNPJ do responsável técnico diverge do cadastrado [NT 2018.005]'],
-  975: ['R', 'Obrigatória a informação do identificador do CSRT e do Hash do CSRT [NT 2018.005]'],
-  976: ['R', 'Identificador do CSRT não cadastrado na SEFAZ [NT 2018.005]'],
-  977: ['R', 'Identificador do CSRT revogado [NT 2018.005]'],
-  978: ['R', 'Hash do CSRT diverge do calculado [NT 2018.005]'],
+  967: ['R', 'Total do ICMS monofásico próprio difere do somatório dos itens'],
+  968: ['R', 'Total do ICMS monofásico sujeito a retenção difere do somatório dos itens'],
+  969: ['R', 'Total do ICMS monofásico retido anteriormente difere do somatório dos itens'],
+  970: ['R', 'Código de País inexistente [local de retirada/entrega]'],
+  971: ['R', 'IE inválida [local de retirada/entrega]'],
+  972: ['R', 'Obrigatória as informações do responsável técnico'],
+  973: ['R', 'CNPJ do responsável técnico inválido'],
+  974: ['R', 'CNPJ do responsável técnico diverge do cadastrado'],
+  975: ['R', 'Obrigatória a informação do identificador do CSRT e do Hash do CSRT'],
+  976: ['R', 'Identificador do CSRT não cadastrado na SEFAZ'],
+  977: ['R', 'Identificador do CSRT revogado'],
+  978: ['R', 'Hash do CSRT diverge do calculado'],
+  998: ['R', 'Serviço Desativado'],
   999: [
     'R',
     'Erro não catalogado (informar a mensagem de erro capturado no tratamento da exceção)'

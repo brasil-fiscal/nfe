@@ -27,6 +27,7 @@ import {
   DetalheEvento
 } from '@nfe/infra/sefaz/eventos';
 import { CHAVE_ACESSO, CNPJ_FORMATO } from '@nfe/shared/helpers/documento';
+import { protocolarEvento, protocolarSePossivel } from '@nfe/infra/sefaz/servicos-soap';
 
 const NFE_NAMESPACE = 'http://www.portalfiscal.inf.br/nfe';
 
@@ -115,6 +116,17 @@ export type EventoEnviado = EventoResult & {
   readonly xml: string;
 };
 
+/** Resultado de um evento dentro do lote: registrado (135/136) ou rejeitado. */
+export type EventoDoLote = EventoEnviado & { readonly registrado: boolean };
+
+export type LoteEventosResult = {
+  /** 128 = lote processado. */
+  readonly cStat: string;
+  readonly xMotivo: string;
+  /** Na ordem dos eventos enviados. */
+  readonly eventos: readonly EventoDoLote[];
+};
+
 /**
  * Envia qualquer evento da NF-e/NFC-e: monta a parte geral, assina, escolhe o
  * destino (UF, AN, SVRS) e devolve o retorno (135/136 = registrado).
@@ -123,6 +135,68 @@ export class EventoUseCase {
   constructor(private readonly deps: EventoDeps) { }
 
   async execute(input: EnviarEventoInput): Promise<EventoEnviado> {
+    const { xml, destino } = this.preparar(input);
+    const { response, signed } = await this.enviar([xml], destino);
+    const result = parseEventoResponse(extractSoapBody(response));
+    if (result.cStat === '135' || result.cStat === '136') {
+      return {
+        ...result,
+        xml: signed[0],
+        xmlProtocolado: result.retEvento ? protocolarSePossivel(() => protocolarEvento(signed[0], result.retEvento!)) : undefined
+      };
+    }
+    throw new SefazRejectError(result.cStat, result.xMotivo, ibgeToUf(input.chaveAcesso.substring(0, 2)));
+  }
+
+  /**
+   * Envia até 20 eventos num único `envEvento` (ex.: manifestação de várias notas).
+   * Todos precisam ter o mesmo destino. Rejeições individuais não lançam erro:
+   * cada evento volta com `registrado` e seu cStat.
+   */
+  async executeLote(inputs: readonly EnviarEventoInput[]): Promise<LoteEventosResult> {
+    if (!inputs.length || inputs.length > 20) {
+      throw new NFeError('Lote de eventos: informe de 1 a 20 eventos');
+    }
+    const preparados = inputs.map((i) => this.preparar(i));
+    const d = preparados[0].destino;
+    if (preparados.some((p) => p.destino.url !== d.url || p.destino.cOrgao !== d.cOrgao)) {
+      throw new NFeError('Lote de eventos: todos os eventos precisam ir para o mesmo autorizador');
+    }
+    const { response, signed } = await this.enviar(preparados.map((p) => p.xml), d);
+    const body = extractSoapBody(response);
+    const cabecalho = body.replace(/<retEvento\b[\s\S]*?<\/retEvento>/g, '');
+    const cStat = /<cStat>([^<]*)<\/cStat>/.exec(cabecalho)?.[1];
+    if (!cStat) throw new NFeError('Resposta de lote de eventos sem cStat');
+    const xMotivo = /<xMotivo>([^<]*)<\/xMotivo>/.exec(cabecalho)?.[1] ?? '';
+    if (cStat !== '128') throw new SefazRejectError(cStat, xMotivo);
+
+    const rets = body.match(/<retEvento\b[\s\S]*?<\/retEvento>/g) ?? [];
+    const eventos = signed.map((xml): EventoDoLote => {
+      const ch = /<chNFe>([^<]+)<\/chNFe>/.exec(xml)?.[1];
+      const tp = /<tpEvento>([^<]+)<\/tpEvento>/.exec(xml)?.[1];
+      const seq = /<nSeqEvento>([^<]+)<\/nSeqEvento>/.exec(xml)?.[1];
+      const ret = rets.find(
+        (r) =>
+          r.includes(`<chNFe>${ch}</chNFe>`) &&
+          r.includes(`<tpEvento>${tp}</tpEvento>`) &&
+          (!r.includes('<nSeqEvento>') || r.includes(`<nSeqEvento>${seq}</nSeqEvento>`))
+      );
+      if (!ret) {
+        return { cStat: '', xMotivo: 'Sem retorno da SEFAZ para este evento', xml, registrado: false };
+      }
+      const r = parseEventoResponse(ret);
+      const registrado = r.cStat === '135' || r.cStat === '136';
+      return {
+        ...r,
+        xml,
+        registrado,
+        xmlProtocolado: registrado ? protocolarSePossivel(() => protocolarEvento(xml, ret)) : undefined
+      };
+    });
+    return { cStat, xMotivo, eventos };
+  }
+
+  private preparar(input: EnviarEventoInput): { xml: string; destino: Destino } {
     if (!CHAVE_ACESSO.test(input.chaveAcesso ?? '')) {
       throw new NFeError('Chave de acesso invalida: deve ter 44 posicoes');
     }
@@ -140,7 +214,7 @@ export class EventoUseCase {
       chaveAcesso: input.chaveAcesso
     });
 
-    const { certificate, transport, xmlSigner, environment } = this.deps;
+    const { environment } = this.deps;
     const env: SefazEnvironment = environment === 'homologation' ? 'homologacao' : 'producao';
     const destino = resolverDestino(
       detalhe.destino,
@@ -158,21 +232,24 @@ export class EventoUseCase {
       dhEvento: formatDate(input.dataHora ?? new Date()),
       detalhe
     });
+    return { xml: eventoXml, destino };
+  }
 
-    const cert = await certificate.load();
-    const signed = xmlSigner.sign(eventoXml, cert);
-    const response = await transport.send({
+  private async enviar(
+    eventos: readonly string[],
+    destino: Destino
+  ): Promise<{ response: string; signed: string[] }> {
+    const cert = await this.deps.certificate.load();
+    const signed = eventos.map((x) =>
+      this.deps.xmlSigner.sign(x, cert).replace(/<\?xml[^?]*\?>\s*/g, '')
+    );
+    const response = await this.deps.transport.send({
       url: destino.url,
       soapAction: `${NFE_NAMESPACE}/wsdl/${destino.operacao}/nfeRecepcaoEvento`,
-      xml: wrapEventoSoapEnvelope(signed, destino.operacao),
+      xml: wrapEventoSoapEnvelope(signed.join(''), destino.operacao),
       pfx: cert.pfx,
       password: cert.password
     });
-
-    const result = parseEventoResponse(extractSoapBody(response.xml));
-    if (result.cStat === '135' || result.cStat === '136') {
-      return { ...result, xml: signed.replace(/<\?xml[^?]*\?>\s*/g, '') };
-    }
-    throw new SefazRejectError(result.cStat, result.xMotivo, ibgeToUf(input.chaveAcesso.substring(0, 2)));
+    return { response: response.xml, signed };
   }
 }

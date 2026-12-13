@@ -8,10 +8,26 @@ export type {
   InutilizaInput,
   ManifestacaoInput,
   Eventos,
-  EventoInput
+  EventoInput,
+  StatusServicoOpcoes,
+  ConsultaReciboOpcoes,
+  CscOpcoes,
+  ManifestacaoLoteItem
 } from './core/NFeCore';
 export { EventoUseCase, resolverDestino } from './application/use-cases/EventoUseCase';
-export type { EventoBaseInput, EventoEnviado } from './application/use-cases/EventoUseCase';
+export type {
+  EventoBaseInput,
+  EventoEnviado,
+  EventoDoLote,
+  LoteEventosResult
+} from './application/use-cases/EventoUseCase';
+export { StatusServicoUseCase } from './application/use-cases/StatusServicoUseCase';
+export { ConsultaCadastroUseCase } from './application/use-cases/ConsultaCadastroUseCase';
+export type { ConsultaCadastroInput } from './application/use-cases/ConsultaCadastroUseCase';
+export { ConsultaReciboUseCase } from './application/use-cases/ConsultaReciboUseCase';
+export type { ConsultaReciboComProc } from './application/use-cases/ConsultaReciboUseCase';
+export { CscUseCase } from './application/use-cases/CscUseCase';
+export * from './infra/sefaz/servicos-soap';
 export * from './infra/sefaz/eventos';
 export type { NFeConfig, NFeEnvironment, TransmitResult, ConsultResult } from './core/types';
 
@@ -169,7 +185,17 @@ export { GerarCupomUseCase } from './application/use-cases/GerarCupomUseCase';
 export type { CupomData } from './application/use-cases/GerarCupomUseCase';
 
 // SEFAZ URLs
-export { getSefazUrl, ibgeToUf, UF_AUTORIZADOR, AUTORIZADOR_URLS } from './shared/constants/sefaz-urls';
+export {
+  getSefazUrl,
+  getSvcUrl,
+  getEventoUrl,
+  svcDoTipoEmissao,
+  ibgeToUf,
+  UF_AUTORIZADOR,
+  UF_AUTORIZADOR_NFCE,
+  UF_SVC,
+  AUTORIZADOR_URLS
+} from './shared/constants/sefaz-urls';
 export type { SefazService, SefazEnvironment, Autorizador } from './shared/constants/sefaz-urls';
 export { getAnUrl } from './shared/constants/sefaz-an-urls';
 export type { AnService, AnEnvironment } from './shared/constants/sefaz-an-urls';

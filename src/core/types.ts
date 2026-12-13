@@ -23,6 +23,13 @@ export type TransmitResult = {
   readonly motivo: string;
   readonly xmlProtocolado?: string;
   readonly dataAutorizacao?: Date;
+  /** NF-e assinada como foi enviada (com infNFeSupl na NFC-e). */
+  readonly xmlAssinado?: string;
+  /**
+   * Recibo do lote quando a SEFAZ processa de forma assíncrona (cStat 103, ou envio
+   * com `sincrono: false`): consulte com `consultarRecibo`.
+   */
+  readonly recibo?: string;
 };
 
 export type ConsultResult = {
@@ -30,4 +37,10 @@ export type ConsultResult = {
   readonly motivo: string;
   readonly protocolo?: string;
   readonly dataAutorizacao?: Date;
+  /** `<protNFe>` devolvido pela consulta. */
+  readonly protNFe?: string;
+  /** `nfeProc` montado quando a consulta recebe a NF-e assinada. */
+  readonly xmlProtocolado?: string;
+  /** `procEventoNFe` dos eventos vinculados (cancelamento, CC-e...), se a SEFAZ os devolver. */
+  readonly eventos?: readonly string[];
 };

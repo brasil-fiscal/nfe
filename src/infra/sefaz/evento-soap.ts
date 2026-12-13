@@ -106,9 +106,10 @@ export function buildInutilizacaoXml(
   serie: string,
   nNFIni: string,
   nNFFin: string,
-  xJust: string
+  xJust: string,
+  modelo: '55' | '65' = '55'
 ): string {
-  const id = `ID${cUF}${ano}${cnpj}55${serie.padStart(3, '0')}${nNFIni.padStart(9, '0')}${nNFFin.padStart(9, '0')}`;
+  const id = `ID${cUF}${ano}${cnpj}${modelo}${serie.padStart(3, '0')}${nNFIni.padStart(9, '0')}${nNFFin.padStart(9, '0')}`;
 
   return [
     `<inutNFe versao="4.00" xmlns="${NFE_NAMESPACE}">`,
@@ -118,7 +119,7 @@ export function buildInutilizacaoXml(
     `<cUF>${cUF}</cUF>`,
     `<ano>${ano}</ano>`,
     `<CNPJ>${cnpj}</CNPJ>`,
-    '<mod>55</mod>',
+    `<mod>${modelo}</mod>`,
     `<serie>${serie}</serie>`,
     `<nNFIni>${nNFIni}</nNFIni>`,
     `<nNFFin>${nNFFin}</nNFFin>`,
@@ -175,6 +176,10 @@ export type EventoResult = {
   readonly chNFe?: string;
   readonly tpEvento?: string;
   readonly dhRegEvento?: string;
+  /** `<retEvento>` como veio da SEFAZ. */
+  readonly retEvento?: string;
+  /** `procEventoNFe` (evento assinado + retEvento), quando registrado. */
+  readonly xmlProtocolado?: string;
 };
 
 export type InutilizacaoResult = {
@@ -182,6 +187,10 @@ export type InutilizacaoResult = {
   readonly xMotivo: string;
   readonly nProt?: string;
   readonly dhRecbto?: string;
+  /** `<retInutNFe>` como veio da SEFAZ. */
+  readonly retInutNFe?: string;
+  /** `ProcInutNFe` (pedido assinado + retorno), quando homologada. */
+  readonly xmlProtocolado?: string;
 };
 
 /**
@@ -202,7 +211,8 @@ export function parseEventoResponse(body: string): EventoResult {
     nProt: extractTag(source, 'nProt') ?? undefined,
     chNFe: extractTag(source, 'chNFe') ?? undefined,
     tpEvento: extractTag(source, 'tpEvento') ?? undefined,
-    dhRegEvento: extractTag(source, 'dhRegEvento') ?? undefined
+    dhRegEvento: extractTag(source, 'dhRegEvento') ?? undefined,
+    retEvento: body.match(/<retEvento\b[\s\S]*?<\/retEvento>/)?.[0]
   };
 }
 
@@ -222,7 +232,8 @@ export function parseInutilizacaoResponse(body: string): InutilizacaoResult {
     cStat,
     xMotivo: extractTag(source, 'xMotivo') ?? 'Motivo desconhecido',
     nProt: extractTag(source, 'nProt') ?? undefined,
-    dhRecbto: extractTag(source, 'dhRecbto') ?? undefined
+    dhRecbto: extractTag(source, 'dhRecbto') ?? undefined,
+    retInutNFe: body.match(/<retInutNFe\b[\s\S]*?<\/retInutNFe>/)?.[0]
   };
 }
 

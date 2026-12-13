@@ -1,6 +1,6 @@
 import { NFeError } from '@nfe/shared/errors/NFeError';
 
-export type SefazService =
+type ServicoBase =
   | 'NFeAutorizacao'
   | 'NFeRetAutorizacao'
   | 'NFeConsultaProtocolo'
@@ -10,21 +10,31 @@ export type SefazService =
   | 'NFCeAutorizacao'
   | 'NFCeConsultaProtocolo';
 
+/** Serviços presentes só em parte dos autorizadores. */
+type ServicoOpcional =
+  | 'NFCeRetAutorizacao'
+  | 'NFCeStatusServico'
+  | 'NFCeInutilizacao'
+  | 'NFCeRecepcaoEvento'
+  | 'NFCeCsc'
+  | 'NFeConsultaCadastro';
+
+export type SefazService = ServicoBase | ServicoOpcional;
+
 export type SefazEnvironment = 'homologacao' | 'producao';
 
 export type Autorizador =
   | 'AM' | 'BA' | 'GO' | 'MG' | 'MS' | 'MT' | 'PE' | 'PR' | 'RS' | 'SP'
   | 'SVAN' | 'SVRS' | 'SVC-AN' | 'SVC-RS';
 
+/**
+ * URLs de um autorizador. Os serviços `NFCe*` só precisam ser preenchidos quando
+ * a NFC-e roda em host próprio; ausentes, valem os de NF-e do mesmo autorizador.
+ */
 type ServiceUrls = {
-  readonly [service in SefazService]: string;
+  readonly [service in ServicoBase]: string;
 } & {
-  /**
-   * Endpoint de RecepcaoEvento (cancelamento etc.) da NFC-e (mod65).
-   * So' precisa ser preenchido nos autorizadores que hospedam a NFC-e em host
-   * proprio (diferente do de NF-e). Quando ausente, cai no `RecepcaoEvento` (mod55).
-   */
-  readonly NFCeRecepcaoEvento?: string;
+  readonly [service in ServicoOpcional]?: string;
 };
 
 type AutorizadorUrls = {
@@ -116,7 +126,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://homnfe.sefaz.am.gov.br/services2/services/NfeInutilizacao4',
       NFCeAutorizacao: 'https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeAutorizacao4',
       NFCeConsultaProtocolo: 'https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeConsulta4',
-      NFCeRecepcaoEvento: 'https://homnfce.sefaz.am.gov.br/nfce-services/services/RecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://homnfce.sefaz.am.gov.br/nfce-services/services/RecepcaoEvento4',
+      NFCeStatusServico: 'https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeStatusServico4',
+      NFCeInutilizacao: 'https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeInutilizacao4',
+      NFCeRetAutorizacao: 'https://homnfce.sefaz.am.gov.br/nfce-services/services/NfeRetAutorizacao4',
+      NFCeCsc: 'https://homnfce.sefaz.am.gov.br/nfce-services/services/CscNFCe'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.sefaz.am.gov.br/services2/services/NfeAutorizacao4',
@@ -127,7 +141,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://nfe.sefaz.am.gov.br/services2/services/NfeInutilizacao4',
       NFCeAutorizacao: 'https://nfce.sefaz.am.gov.br/nfce-services/services/NfeAutorizacao4',
       NFCeConsultaProtocolo: 'https://nfce.sefaz.am.gov.br/nfce-services/services/NfeConsulta4',
-      NFCeRecepcaoEvento: 'https://nfce.sefaz.am.gov.br/nfce-services/services/RecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://nfce.sefaz.am.gov.br/nfce-services/services/RecepcaoEvento4',
+      NFCeStatusServico: 'https://nfce.sefaz.am.gov.br/nfce-services/services/NfeStatusServico4',
+      NFCeInutilizacao: 'https://nfce.sefaz.am.gov.br/nfce-services/services/NfeInutilizacao4',
+      NFCeRetAutorizacao: 'https://nfce.sefaz.am.gov.br/nfce-services/services/NfeRetAutorizacao4',
+      NFCeCsc: 'https://nfce.sefaz.am.gov.br/nfce-services/services/CscNFCe'
     }
   },
   BA: {
@@ -139,7 +157,8 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       RecepcaoEvento: 'https://hnfe.sefaz.ba.gov.br/webservices/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx',
       NFeInutilizacao: 'https://hnfe.sefaz.ba.gov.br/webservices/NFeInutilizacao4/NFeInutilizacao4.asmx',
       NFCeAutorizacao: '',
-      NFCeConsultaProtocolo: ''
+      NFCeConsultaProtocolo: '',
+      NFeConsultaCadastro: 'https://hnfe.sefaz.ba.gov.br/webservices/CadConsultaCadastro4/CadConsultaCadastro4.asmx'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.sefaz.ba.gov.br/webservices/NFeAutorizacao4/NFeAutorizacao4.asmx',
@@ -149,7 +168,8 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       RecepcaoEvento: 'https://nfe.sefaz.ba.gov.br/webservices/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx',
       NFeInutilizacao: 'https://nfe.sefaz.ba.gov.br/webservices/NFeInutilizacao4/NFeInutilizacao4.asmx',
       NFCeAutorizacao: '',
-      NFCeConsultaProtocolo: ''
+      NFCeConsultaProtocolo: '',
+      NFeConsultaCadastro: 'https://nfe.sefaz.ba.gov.br/webservices/CadConsultaCadastro4/CadConsultaCadastro4.asmx'
     }
   },
   GO: {
@@ -161,7 +181,9 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       RecepcaoEvento: 'https://homolog.sefaz.go.gov.br/nfe/services/NFeRecepcaoEvento4',
       NFeInutilizacao: 'https://homolog.sefaz.go.gov.br/nfe/services/NFeInutilizacao4',
       NFCeAutorizacao: 'https://homolog.sefaz.go.gov.br/nfe/services/NFeAutorizacao4',
-      NFCeConsultaProtocolo: 'https://homolog.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4'
+      NFCeConsultaProtocolo: 'https://homolog.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4',
+      NFCeCsc: 'https://homolog.sefaz.go.gov.br/nfe/services/v2/CscNFCe',
+      NFeConsultaCadastro: 'https://homolog.sefaz.go.gov.br/nfe/services/CadConsultaCadastro4'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.sefaz.go.gov.br/nfe/services/NFeAutorizacao4',
@@ -171,7 +193,9 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       RecepcaoEvento: 'https://nfe.sefaz.go.gov.br/nfe/services/NFeRecepcaoEvento4',
       NFeInutilizacao: 'https://nfe.sefaz.go.gov.br/nfe/services/NFeInutilizacao4',
       NFCeAutorizacao: 'https://nfe.sefaz.go.gov.br/nfe/services/NFeAutorizacao4',
-      NFCeConsultaProtocolo: 'https://nfe.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4'
+      NFCeConsultaProtocolo: 'https://nfe.sefaz.go.gov.br/nfe/services/NFeConsultaProtocolo4',
+      NFCeCsc: 'https://nfe.sefaz.go.gov.br/nfe/services/v2/CscNFCe',
+      NFeConsultaCadastro: 'https://nfe.sefaz.go.gov.br/nfe/services/CadConsultaCadastro4'
     }
   },
   MG: {
@@ -184,7 +208,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://hnfe.fazenda.mg.gov.br/nfe2/services/NFeInutilizacao4',
       NFCeAutorizacao: 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeAutorizacao4',
       NFCeConsultaProtocolo: 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeConsultaProtocolo4',
-      NFCeRecepcaoEvento: 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeRecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeRecepcaoEvento4',
+      NFCeStatusServico: 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeStatusServico4',
+      NFCeInutilizacao: 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeInutilizacao4',
+      NFCeRetAutorizacao: 'https://hnfce.fazenda.mg.gov.br/nfce/services/NFeRetAutorizacao4',
+      NFeConsultaCadastro: 'https://hnfe.fazenda.mg.gov.br/nfe2/services/CadConsultaCadastro4'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.fazenda.mg.gov.br/nfe2/services/NFeAutorizacao4',
@@ -195,7 +223,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://nfe.fazenda.mg.gov.br/nfe2/services/NFeInutilizacao4',
       NFCeAutorizacao: 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeAutorizacao4',
       NFCeConsultaProtocolo: 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeConsultaProtocolo4',
-      NFCeRecepcaoEvento: 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeRecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeRecepcaoEvento4',
+      NFCeStatusServico: 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeStatusServico4',
+      NFCeInutilizacao: 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeInutilizacao4',
+      NFCeRetAutorizacao: 'https://nfce.fazenda.mg.gov.br/nfce/services/NFeRetAutorizacao4',
+      NFeConsultaCadastro: 'https://nfe.fazenda.mg.gov.br/nfe2/services/CadConsultaCadastro4'
     }
   },
   MS: {
@@ -208,7 +240,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://hom.nfe.sefaz.ms.gov.br/ws/NFeInutilizacao4',
       NFCeAutorizacao: 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeAutorizacao4',
       NFCeConsultaProtocolo: 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeConsultaProtocolo4',
-      NFCeRecepcaoEvento: 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4',
+      NFCeStatusServico: 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeStatusServico4',
+      NFCeInutilizacao: 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeInutilizacao4',
+      NFCeRetAutorizacao: 'https://hom.nfce.sefaz.ms.gov.br/ws/NFeRetAutorizacao4',
+      NFeConsultaCadastro: 'https://hom.nfe.sefaz.ms.gov.br/ws/CadConsultaCadastro4'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.sefaz.ms.gov.br/ws/NFeAutorizacao4',
@@ -219,7 +255,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://nfe.sefaz.ms.gov.br/ws/NFeInutilizacao4',
       NFCeAutorizacao: 'https://nfce.sefaz.ms.gov.br/ws/NFeAutorizacao4',
       NFCeConsultaProtocolo: 'https://nfce.sefaz.ms.gov.br/ws/NFeConsultaProtocolo4',
-      NFCeRecepcaoEvento: 'https://nfce.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://nfce.sefaz.ms.gov.br/ws/NFeRecepcaoEvento4',
+      NFCeStatusServico: 'https://nfce.sefaz.ms.gov.br/ws/NFeStatusServico4',
+      NFCeInutilizacao: 'https://nfce.sefaz.ms.gov.br/ws/NFeInutilizacao4',
+      NFCeRetAutorizacao: 'https://nfce.sefaz.ms.gov.br/ws/NFeRetAutorizacao4',
+      NFeConsultaCadastro: 'https://nfe.sefaz.ms.gov.br/ws/CadConsultaCadastro4'
     }
   },
   MT: {
@@ -232,7 +272,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://homologacao.sefaz.mt.gov.br/nfews/v2/services/NfeInutilizacao4',
       NFCeAutorizacao: 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeAutorizacao4',
       NFCeConsultaProtocolo: 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeConsulta4',
-      NFCeRecepcaoEvento: 'https://homologacao.sefaz.mt.gov.br/nfcews/services/RecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://homologacao.sefaz.mt.gov.br/nfcews/services/RecepcaoEvento4',
+      NFCeStatusServico: 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeStatusServico4',
+      NFCeInutilizacao: 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeInutilizacao4',
+      NFCeRetAutorizacao: 'https://homologacao.sefaz.mt.gov.br/nfcews/services/NfeRetAutorizacao4',
+      NFeConsultaCadastro: 'https://homologacao.sefaz.mt.gov.br/nfews/v2/services/CadConsultaCadastro4'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.sefaz.mt.gov.br/nfews/v2/services/NfeAutorizacao4',
@@ -243,7 +287,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://nfe.sefaz.mt.gov.br/nfews/v2/services/NfeInutilizacao4',
       NFCeAutorizacao: 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeAutorizacao4',
       NFCeConsultaProtocolo: 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeConsulta4',
-      NFCeRecepcaoEvento: 'https://nfce.sefaz.mt.gov.br/nfcews/services/RecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://nfce.sefaz.mt.gov.br/nfcews/services/RecepcaoEvento4',
+      NFCeStatusServico: 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeStatusServico4',
+      NFCeInutilizacao: 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeInutilizacao4',
+      NFCeRetAutorizacao: 'https://nfce.sefaz.mt.gov.br/nfcews/services/NfeRetAutorizacao4',
+      NFeConsultaCadastro: 'https://nfe.sefaz.mt.gov.br/nfews/v2/services/CadConsultaCadastro4'
     }
   },
   PE: {
@@ -255,7 +303,8 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       RecepcaoEvento: 'https://nfehomolog.sefaz.pe.gov.br/nfe-service/services/NFeRecepcaoEvento4',
       NFeInutilizacao: 'https://nfehomolog.sefaz.pe.gov.br/nfe-service/services/NFeInutilizacao4',
       NFCeAutorizacao: '',
-      NFCeConsultaProtocolo: ''
+      NFCeConsultaProtocolo: '',
+      NFeConsultaCadastro: 'https://nfehomolog.sefaz.pe.gov.br/nfe-service/services/CadConsultaCadastro4'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeAutorizacao4',
@@ -265,7 +314,8 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       RecepcaoEvento: 'https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeRecepcaoEvento4',
       NFeInutilizacao: 'https://nfe.sefaz.pe.gov.br/nfe-service/services/NFeInutilizacao4',
       NFCeAutorizacao: '',
-      NFCeConsultaProtocolo: ''
+      NFCeConsultaProtocolo: '',
+      NFeConsultaCadastro: 'https://nfe.sefaz.pe.gov.br/nfe-service/services/CadConsultaCadastro4'
     }
   },
   PR: {
@@ -278,7 +328,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://homologacao.nfe.sefa.pr.gov.br/nfe/NFeInutilizacao4',
       NFCeAutorizacao: 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeAutorizacao4',
       NFCeConsultaProtocolo: 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeConsultaProtocolo4',
-      NFCeRecepcaoEvento: 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeRecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeRecepcaoEvento4',
+      NFCeStatusServico: 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeStatusServico4',
+      NFCeInutilizacao: 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeInutilizacao4',
+      NFCeRetAutorizacao: 'https://homologacao.nfce.sefa.pr.gov.br/nfce/NFeRetAutorizacao4',
+      NFeConsultaCadastro: 'https://homologacao.nfe.sefa.pr.gov.br/nfe/CadConsultaCadastro4'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.sefa.pr.gov.br/nfe/NFeAutorizacao4',
@@ -289,7 +343,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://nfe.sefa.pr.gov.br/nfe/NFeInutilizacao4',
       NFCeAutorizacao: 'https://nfce.sefa.pr.gov.br/nfce/NFeAutorizacao4',
       NFCeConsultaProtocolo: 'https://nfce.sefa.pr.gov.br/nfce/NFeConsultaProtocolo4',
-      NFCeRecepcaoEvento: 'https://nfce.sefa.pr.gov.br/nfce/NFeRecepcaoEvento4'
+      NFCeRecepcaoEvento: 'https://nfce.sefa.pr.gov.br/nfce/NFeRecepcaoEvento4',
+      NFCeStatusServico: 'https://nfce.sefa.pr.gov.br/nfce/NFeStatusServico4',
+      NFCeInutilizacao: 'https://nfce.sefa.pr.gov.br/nfce/NFeInutilizacao4',
+      NFCeRetAutorizacao: 'https://nfce.sefa.pr.gov.br/nfce/NFeRetAutorizacao4',
+      NFeConsultaCadastro: 'https://nfe.sefa.pr.gov.br/nfe/CadConsultaCadastro4'
     }
   },
   RS: {
@@ -302,7 +360,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://nfe-homologacao.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx',
       NFCeAutorizacao: 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx',
       NFCeConsultaProtocolo: 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx',
-      NFCeRecepcaoEvento: 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx'
+      NFCeRecepcaoEvento: 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx',
+      NFCeStatusServico: 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx',
+      NFCeInutilizacao: 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx',
+      NFCeRetAutorizacao: 'https://nfce-homologacao.sefazrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx',
+      NFeConsultaCadastro: 'https://cad.svrs.rs.gov.br/ws/cadconsultacadastro/cadconsultacadastro4.asmx'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.sefazrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx',
@@ -313,7 +375,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://nfe.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx',
       NFCeAutorizacao: 'https://nfce.sefazrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx',
       NFCeConsultaProtocolo: 'https://nfce.sefazrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx',
-      NFCeRecepcaoEvento: 'https://nfce.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx'
+      NFCeRecepcaoEvento: 'https://nfce.sefazrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx',
+      NFCeStatusServico: 'https://nfce.sefazrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx',
+      NFCeInutilizacao: 'https://nfce.sefazrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx',
+      NFCeRetAutorizacao: 'https://nfce.sefazrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx',
+      NFeConsultaCadastro: 'https://cad.svrs.rs.gov.br/ws/cadconsultacadastro/cadconsultacadastro4.asmx'
     }
   },
   SP: {
@@ -326,7 +392,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://homologacao.nfe.fazenda.sp.gov.br/ws/nfeinutilizacao4.asmx',
       NFCeAutorizacao: 'https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeAutorizacao4.asmx',
       NFCeConsultaProtocolo: 'https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeConsultaProtocolo4.asmx',
-      NFCeRecepcaoEvento: 'https://homologacao.nfce.fazenda.sp.gov.br/ws/nferecepcaoevento4.asmx'
+      NFCeRecepcaoEvento: 'https://homologacao.nfce.fazenda.sp.gov.br/ws/nferecepcaoevento4.asmx',
+      NFCeStatusServico: 'https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeStatusServico4.asmx',
+      NFCeInutilizacao: 'https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeInutilizacao4.asmx',
+      NFCeRetAutorizacao: 'https://homologacao.nfce.fazenda.sp.gov.br/ws/NFeRetAutorizacao4.asmx',
+      NFeConsultaCadastro: 'https://homologacao.nfe.fazenda.sp.gov.br/ws/cadconsultacadastro4.asmx'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.fazenda.sp.gov.br/ws/nfeautorizacao4.asmx',
@@ -337,7 +407,11 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       NFeInutilizacao: 'https://nfe.fazenda.sp.gov.br/ws/nfeinutilizacao4.asmx',
       NFCeAutorizacao: 'https://nfce.fazenda.sp.gov.br/ws/NFeAutorizacao4.asmx',
       NFCeConsultaProtocolo: 'https://nfce.fazenda.sp.gov.br/ws/NFeConsultaProtocolo4.asmx',
-      NFCeRecepcaoEvento: 'https://nfce.fazenda.sp.gov.br/ws/nferecepcaoevento4.asmx'
+      NFCeRecepcaoEvento: 'https://nfce.fazenda.sp.gov.br/ws/nferecepcaoevento4.asmx',
+      NFCeStatusServico: 'https://nfce.fazenda.sp.gov.br/ws/NFeStatusServico4.asmx',
+      NFCeInutilizacao: 'https://nfce.fazenda.sp.gov.br/ws/NFeInutilizacao4.asmx',
+      NFCeRetAutorizacao: 'https://nfce.fazenda.sp.gov.br/ws/NFeRetAutorizacao4.asmx',
+      NFeConsultaCadastro: 'https://nfe.fazenda.sp.gov.br/ws/cadconsultacadastro4.asmx'
     }
   },
   SVAN: {
@@ -371,7 +445,12 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       RecepcaoEvento: 'https://nfe-homologacao.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx',
       NFeInutilizacao: 'https://nfe-homologacao.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx',
       NFCeAutorizacao: 'https://nfce-homologacao.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx',
-      NFCeConsultaProtocolo: 'https://nfce-homologacao.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx'
+      NFCeConsultaProtocolo: 'https://nfce-homologacao.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx',
+      NFCeStatusServico: 'https://nfce-homologacao.svrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx',
+      NFCeInutilizacao: 'https://nfce-homologacao.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx',
+      NFCeRetAutorizacao: 'https://nfce-homologacao.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx',
+      NFCeRecepcaoEvento: 'https://nfce-homologacao.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx',
+      NFeConsultaCadastro: 'https://cad-homologacao.svrs.rs.gov.br/ws/cadconsultacadastro/cadconsultacadastro4.asmx'
     },
     producao: {
       NFeAutorizacao: 'https://nfe.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx',
@@ -381,7 +460,12 @@ export const AUTORIZADOR_URLS: Record<Autorizador, AutorizadorUrls> = {
       RecepcaoEvento: 'https://nfe.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx',
       NFeInutilizacao: 'https://nfe.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx',
       NFCeAutorizacao: 'https://nfce.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx',
-      NFCeConsultaProtocolo: 'https://nfce.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx'
+      NFCeConsultaProtocolo: 'https://nfce.svrs.rs.gov.br/ws/NfeConsulta/NfeConsulta4.asmx',
+      NFCeStatusServico: 'https://nfce.svrs.rs.gov.br/ws/NfeStatusServico/NfeStatusServico4.asmx',
+      NFCeInutilizacao: 'https://nfce.svrs.rs.gov.br/ws/nfeinutilizacao/nfeinutilizacao4.asmx',
+      NFCeRetAutorizacao: 'https://nfce.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx',
+      NFCeRecepcaoEvento: 'https://nfce.svrs.rs.gov.br/ws/recepcaoevento/recepcaoevento4.asmx',
+      NFeConsultaCadastro: 'https://cad.svrs.rs.gov.br/ws/cadconsultacadastro/cadconsultacadastro4.asmx'
     }
   },
   'SVC-AN': {
@@ -442,8 +526,62 @@ const IBGE_TO_UF: Record<string, string> = {
   '35': 'SP', '17': 'TO'
 };
 
+/** Serviço de NF-e equivalente, usado quando a NFC-e divide o host com a NF-e. */
+const NFCE_PARA_NFE: Partial<Record<SefazService, SefazService>> = {
+  NFCeAutorizacao: 'NFeAutorizacao',
+  NFCeRetAutorizacao: 'NFeRetAutorizacao',
+  NFCeConsultaProtocolo: 'NFeConsultaProtocolo',
+  NFCeStatusServico: 'NFeStatusServico',
+  NFCeInutilizacao: 'NFeInutilizacao',
+  NFCeRecepcaoEvento: 'RecepcaoEvento'
+};
+
+/** Contingência SVC de cada UF (NF-e modelo 55): tpEmis 6 = SVC-AN, 7 = SVC-RS. */
+export const UF_SVC: Record<string, 'SVC-AN' | 'SVC-RS'> = {
+  AC: 'SVC-AN', AL: 'SVC-AN', AM: 'SVC-RS', AP: 'SVC-AN', BA: 'SVC-RS', CE: 'SVC-AN',
+  DF: 'SVC-AN', ES: 'SVC-AN', GO: 'SVC-RS', MA: 'SVC-RS', MG: 'SVC-AN', MS: 'SVC-RS',
+  MT: 'SVC-RS', PA: 'SVC-AN', PB: 'SVC-AN', PE: 'SVC-RS', PI: 'SVC-AN', PR: 'SVC-RS',
+  RJ: 'SVC-AN', RN: 'SVC-AN', RO: 'SVC-AN', RR: 'SVC-AN', RS: 'SVC-AN', SC: 'SVC-AN',
+  SE: 'SVC-AN', SP: 'SVC-AN', TO: 'SVC-AN'
+};
+
+/** Autorizador que atende a UF no serviço pedido. */
+function autorizadorDe(
+  uf: string,
+  service: SefazService,
+  contribuinteExclusivoIbsCbs: boolean
+): Autorizador {
+  // NFC-e tem mapa próprio (BA, MA e PE, p.ex., são SVRS na NFC-e).
+  if (service.startsWith('NFCe')) {
+    const nfce = UF_AUTORIZADOR_NFCE[uf] as Autorizador | undefined;
+    if (!nfce) throw new NFeError(`UF desconhecida: ${uf}`);
+    return nfce;
+  }
+  // NT 2026.007 (regras C17-11 e 1P10-40): emitente sem IE, exclusivo do IBS/CBS,
+  // é autorizado (NF-e e eventos) somente pela SVRS, qualquer que seja a UF.
+  const autorizador = contribuinteExclusivoIbsCbs ? 'SVRS' : UF_AUTORIZADOR[uf];
+  if (!autorizador) throw new NFeError(`UF desconhecida: ${uf}`);
+  return autorizador;
+}
+
+function urlDoAutorizador(
+  autorizador: Autorizador,
+  environment: SefazEnvironment,
+  service: SefazService
+): string {
+  const urls = AUTORIZADOR_URLS[autorizador]?.[environment];
+  if (!urls) throw new NFeError(`SEFAZ nao configurada para o autorizador ${autorizador}`);
+  const equivalente = NFCE_PARA_NFE[service];
+  const url = urls[service] || (equivalente ? urls[equivalente] : undefined);
+  if (!url) {
+    throw new NFeError(`Servico ${service} nao configurado para ${autorizador} em ${environment}`);
+  }
+  return url;
+}
+
 /**
  * Retorna a URL do webservice da SEFAZ para a UF, ambiente e servico informados.
+ * Serviços `NFCe*` seguem o autorizador da NFC-e da UF.
  */
 export function getSefazUrl(
   uf: string,
@@ -451,38 +589,37 @@ export function getSefazUrl(
   service: SefazService,
   contribuinteExclusivoIbsCbs = false
 ): string {
-  // NT 2026.007 (regras C17-11 e 1P10-40): emitente sem IE, exclusivo do IBS/CBS,
-  // é autorizado (NF-e e eventos) somente pela SVRS, qualquer que seja a UF.
-  const autorizador = contribuinteExclusivoIbsCbs ? 'SVRS' : UF_AUTORIZADOR[uf];
-  if (!autorizador) {
-    throw new NFeError(`UF desconhecida: ${uf}`);
-  }
+  return urlDoAutorizador(autorizadorDe(uf, service, contribuinteExclusivoIbsCbs), environment, service);
+}
 
-  const urls = AUTORIZADOR_URLS[autorizador];
-  if (!urls) {
-    throw new NFeError(
-      `SEFAZ nao configurada para UF: ${uf} (autorizador: ${autorizador})`
-    );
-  }
+/**
+ * URL no ambiente de contingência SVC (SVC-AN ou SVC-RS) da UF. Só NF-e (mod 55).
+ * Com `svc`, força o ambiente; sem ele, usa o da UF.
+ */
+export function getSvcUrl(
+  uf: string,
+  environment: SefazEnvironment,
+  service: SefazService,
+  svc?: 'SVC-AN' | 'SVC-RS'
+): string {
+  const autorizador = svc ?? UF_SVC[uf];
+  if (!autorizador) throw new NFeError(`UF desconhecida: ${uf}`);
+  return urlDoAutorizador(autorizador, environment, service);
+}
 
-  const url = urls[environment][service];
-  if (!url) {
-    throw new NFeError(
-      `Servico ${service} nao configurado para ${autorizador} em ${environment}`
-    );
-  }
-
-  return url;
+/** SVC indicado pelo tpEmis da nota (6 SVC-AN, 7 SVC-RS); `undefined` fora da SVC. */
+export function svcDoTipoEmissao(tpEmis: number | string | undefined): 'SVC-AN' | 'SVC-RS' | undefined {
+  const t = String(tpEmis ?? '');
+  return t === '6' ? 'SVC-AN' : t === '7' ? 'SVC-RS' : undefined;
 }
 
 /**
  * Retorna a URL do webservice de RecepcaoEvento (cancelamento, CCe, manifestacao)
  * para a UF/ambiente, escolhendo o endpoint correto conforme o modelo do documento.
  *
- * NFC-e (mod65) em autorizador com host proprio (ex.: MT, SP, MG, PR, RS, MS, AM)
- * precisa ir para o webservice de NFC-e — enviar no endpoint de NF-e (mod55) gera
- * rejeicao 450 "Modelo da NF-e diferente de 55". Quando o autorizador nao tem host
- * proprio de NFC-e (compartilha com a NF-e), cai no `RecepcaoEvento`.
+ * NFC-e (mod65) vai para o autorizador da NFC-e da UF (BA, MA e PE sao SVRS), no
+ * host de NFC-e quando ele existe — enviar no endpoint de NF-e (mod55) gera
+ * rejeicao 450 "Modelo da NF-e diferente de 55".
  */
 export function getEventoUrl(
   uf: string,
@@ -490,15 +627,8 @@ export function getEventoUrl(
   modelo: string,
   contribuinteExclusivoIbsCbs = false
 ): string {
-  if (contribuinteExclusivoIbsCbs) return getSefazUrl(uf, environment, 'RecepcaoEvento', true);
-  if (modelo === '65') {
-    const autorizador = UF_AUTORIZADOR[uf];
-    const nfceEvento = autorizador
-      ? AUTORIZADOR_URLS[autorizador]?.[environment]?.NFCeRecepcaoEvento
-      : undefined;
-    if (nfceEvento) return nfceEvento;
-  }
-  return getSefazUrl(uf, environment, 'RecepcaoEvento');
+  if (modelo === '65') return getSefazUrl(uf, environment, 'NFCeRecepcaoEvento');
+  return getSefazUrl(uf, environment, 'RecepcaoEvento', contribuinteExclusivoIbsCbs);
 }
 
 /**

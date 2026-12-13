@@ -6,6 +6,7 @@ import { NFeError } from '@nfe/shared/errors/NFeError';
 import { SefazRejectError } from '@nfe/shared/errors/SefazRejectError';
 import { getSefazUrl, SefazEnvironment } from '@nfe/shared/constants/sefaz-urls';
 import { UF_CODES } from '@nfe/shared/constants/ibge-codes';
+import { protocolarInutilizacao, protocolarSePossivel } from '@nfe/infra/sefaz/servicos-soap';
 import { extractSoapBody } from '@nfe/infra/sefaz/soap';
 import {
   buildInutilizacaoXml,
@@ -33,6 +34,8 @@ type InutilizaInput = {
   readonly numeroInicial: number;
   readonly numeroFinal: number;
   readonly justificativa: string;
+  /** 55 (default) ou 65. */
+  readonly modelo?: '55' | '65';
 };
 
 function toSefazEnv(env: NFeEnvironment): SefazEnvironment {
@@ -59,7 +62,8 @@ export class InutilizaNFeUseCase {
       String(input.serie),
       String(input.numeroInicial),
       String(input.numeroFinal),
-      input.justificativa
+      input.justificativa,
+      input.modelo ?? '55'
     );
 
     const cert = await certificate.load();
@@ -67,7 +71,11 @@ export class InutilizaNFeUseCase {
     const envelope = wrapInutilizacaoSoapEnvelope(signedXml);
 
     const sefazEnv = toSefazEnv(environment);
-    const url = getSefazUrl(input.uf, sefazEnv, 'NFeInutilizacao');
+    const url = getSefazUrl(
+      input.uf,
+      sefazEnv,
+      input.modelo === '65' ? 'NFCeInutilizacao' : 'NFeInutilizacao'
+    );
 
     const response = await transport.send({
       url,
@@ -81,7 +89,10 @@ export class InutilizaNFeUseCase {
     const result = parseInutilizacaoResponse(body);
 
     if (result.cStat === '102') {
-      return result;
+      return {
+        ...result,
+        xmlProtocolado: result.retInutNFe ? protocolarSePossivel(() => protocolarInutilizacao(signedXml, result.retInutNFe!)) : undefined
+      };
     }
 
     throw new SefazRejectError(result.cStat, result.xMotivo, input.uf);

@@ -18,10 +18,12 @@ export const SOAP_ACTIONS: Record<SoapService, string> = {
  * Monta envelope SOAP para envio sincrono de NFe (NFeAutorizacao4).
  */
 export function buildAutorizacaoEnvelope(
-  signedNFeXml: string,
-  idLote: string = '1'
+  signedNFeXml: string | readonly string[],
+  idLote: string = '1',
+  sincrono = true
 ): string {
-  const innerXml = signedNFeXml.replace(/<\?xml[^?]*\?>\s*/g, '');
+  const lista = typeof signedNFeXml === 'string' ? [signedNFeXml] : signedNFeXml;
+  const innerXml = lista.map((x) => x.replace(/<\?xml[^?]*\?>\s*/g, '')).join('');
 
   return [
     '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">',
@@ -29,7 +31,7 @@ export function buildAutorizacaoEnvelope(
     `<nfeDadosMsg xmlns="${WSDL_NAMESPACE.NFeAutorizacao4}">`,
     `<enviNFe versao="4.00" xmlns="${NFE_NAMESPACE}">`,
     `<idLote>${idLote}</idLote>`,
-    '<indSinc>1</indSinc>',
+    `<indSinc>${sincrono ? 1 : 0}</indSinc>`,
     innerXml,
     '</enviNFe>',
     '</nfeDadosMsg>',
@@ -78,6 +80,8 @@ export type AutorizacaoResult = {
   readonly dhRecbto?: string;
   readonly chNFe?: string;
   readonly xmlProtocolado?: string;
+  /** Recibo do lote, quando processado de forma assíncrona (cStat 103). */
+  readonly nRec?: string;
 };
 
 /**
@@ -95,7 +99,8 @@ export function parseAutorizacaoResponse(body: string): AutorizacaoResult {
   if (cStatLote !== '104') {
     return {
       cStat: cStatLote,
-      xMotivo: extractTag(body, 'xMotivo') ?? 'Motivo desconhecido'
+      xMotivo: extractTag(body, 'xMotivo') ?? 'Motivo desconhecido',
+      nRec: extractTag(body, 'nRec') ?? undefined
     };
   }
 
@@ -121,6 +126,10 @@ export type ConsultaResult = {
   readonly xMotivo: string;
   readonly nProt?: string;
   readonly dhRecbto?: string;
+  /** `<protNFe>` completo, quando a SEFAZ o devolve. */
+  readonly protNFe?: string;
+  /** `procEventoNFe` vinculados à NF-e. */
+  readonly eventos?: readonly string[];
 };
 
 /**
@@ -140,7 +149,9 @@ export function parseConsultaResponse(body: string): ConsultaResult {
     cStat,
     xMotivo: extractTag(source, 'xMotivo') ?? 'Motivo desconhecido',
     nProt: extractTag(source, 'nProt') ?? undefined,
-    dhRecbto: extractTag(source, 'dhRecbto') ?? undefined
+    dhRecbto: extractTag(source, 'dhRecbto') ?? undefined,
+    protNFe: body.match(/<protNFe\b[\s\S]*?<\/protNFe>/)?.[0],
+    eventos: body.match(/<procEventoNFe\b[\s\S]*?<\/procEventoNFe>/g) ?? undefined
   };
 }
 

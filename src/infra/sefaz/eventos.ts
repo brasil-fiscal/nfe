@@ -1115,3 +1115,33 @@ export function cancelamentoProrrogacao(
     t('idPedidoCancelado', i.idPedido) + t('nProt', protocolo(i.protocolo))
   );
 }
+
+/** Manifestação do destinatário (Ambiente Nacional). */
+export type TipoManifestacaoEvento = 'confirmacao' | 'ciencia' | 'desconhecimento' | 'naoRealizada';
+const MANIFESTACOES: Record<TipoManifestacaoEvento, [string, string, boolean]> = {
+  confirmacao: ['210200', 'Confirmacao da Operacao', false],
+  ciencia: ['210210', 'Ciencia da Operacao', false],
+  desconhecimento: ['210220', 'Desconhecimento da Operacao', false],
+  naoRealizada: ['210240', 'Operacao nao Realizada', true]
+};
+
+/** 210200 / 210210 / 210220 / 210240 — manifestação do destinatário. */
+export type ManifestacaoEventoInput = {
+  readonly tipo: TipoManifestacaoEvento;
+  /** Obrigatória na operação não realizada (15 a 255 caracteres). */
+  readonly justificativa?: string;
+};
+export function manifestacao(i: ManifestacaoEventoInput): DetalheEvento {
+  const cfg = MANIFESTACOES[i.tipo];
+  if (!cfg) throw new NFeError('Manifestacao: tipo invalido');
+  const [tpEvento, desc, exigeJust] = cfg;
+  if (exigeJust && !i.justificativa) {
+    throw new NFeError('Manifestacao: justificativa obrigatoria para operacao nao realizada');
+  }
+  return detalhe(
+    tpEvento,
+    desc,
+    'AN',
+    i.justificativa ? t('xJust', texto(i.justificativa, 15, 255, 'xJust')) : ''
+  );
+}

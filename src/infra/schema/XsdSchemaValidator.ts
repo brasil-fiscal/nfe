@@ -35,6 +35,7 @@ export type SchemaDocument =
   | 'consultaProtocolo'
   | 'consultaStatus'
   | 'consultaCadastro'
+  | 'consultaRecibo'
   | 'consultaGTIN'
   | 'distribuicaoDFe'
   | 'downloadNFe';
@@ -58,6 +59,7 @@ const SCHEMA_FILES: Record<SchemaDocument, string> = {
   consultaProtocolo: 'consSitNFe_v4.00.xsd',
   consultaStatus: 'consStatServ_v4.00.xsd',
   consultaCadastro: 'consCad_v2.00.xsd',
+  consultaRecibo: 'consReciNFe_v4.00.xsd',
   consultaGTIN: 'consGTIN_v1.00.xsd',
   distribuicaoDFe: 'distDFeInt_v1.01.xsd',
   downloadNFe: 'downloadNFe_v1.00.xsd'

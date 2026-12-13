@@ -100,6 +100,10 @@ export type ManifestacaoResult = {
   readonly chNFe?: string;
   readonly tpEvento?: string;
   readonly dhRegEvento?: string;
+  /** `<retEvento>` como veio da SEFAZ. */
+  readonly retEvento?: string;
+  /** `procEventoNFe` (evento assinado + retEvento), quando registrado. */
+  readonly xmlProtocolado?: string;
 };
 
 /**
@@ -119,7 +123,8 @@ export function parseManifestacaoResponse(body: string): ManifestacaoResult {
     xMotivo: extractTag(source, 'xMotivo') ?? 'Motivo desconhecido',
     chNFe: extractTag(source, 'chNFe') ?? undefined,
     tpEvento: extractTag(source, 'tpEvento') ?? undefined,
-    dhRegEvento: extractTag(source, 'dhRegEvento') ?? undefined
+    dhRegEvento: extractTag(source, 'dhRegEvento') ?? undefined,
+    retEvento: body.match(/<retEvento\b[\s\S]*?<\/retEvento>/)?.[0]
   };
 }
 

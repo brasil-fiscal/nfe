@@ -5,7 +5,14 @@ import { SefazTransport } from '@nfe/contracts/SefazTransport';
 import { NFeProps } from '@nfe/domain/entities/NFe';
 import { TransmitResult, NFeEnvironment } from '@nfe/core/types';
 import { SefazRejectError } from '@nfe/shared/errors/SefazRejectError';
-import { getSefazUrl, SefazEnvironment } from '@nfe/shared/constants/sefaz-urls';
+import {
+  getSefazUrl,
+  getSvcUrl,
+  SefazEnvironment,
+  svcDoTipoEmissao,
+  UF_SVC
+} from '@nfe/shared/constants/sefaz-urls';
+import { NFeError } from '@nfe/shared/errors/NFeError';
 import { buildNFCeQRCodeUrl, buildNFCeQRCodeUrlV3, buildInfNFeSupl } from '@nfe/shared/helpers/nfce-qrcode';
 import { getNFCeQRCodeUrl, getNFCeConsultaUrl } from '@nfe/shared/constants/nfce-urls';
 import {
@@ -30,6 +37,8 @@ type TransmitDeps = {
   readonly qrCodeVersao?: 2 | 3;
   /** Força a SVRS (NT 2026.007); sem ele, vale a ausência da IE do emitente na NF-e. */
   readonly contribuinteExclusivoIbsCbs?: boolean;
+  /** `false` envia com indSinc=0: a SEFAZ devolve um recibo (consultarRecibo). Default true. */
+  readonly sincrono?: boolean;
 };
 
 function toSefazEnv(env: NFeEnvironment): SefazEnvironment {
@@ -68,7 +77,15 @@ export class TransmitNFeUseCase {
     const sefazEnv = toSefazEnv(environment);
     const service = modelo === '65' ? 'NFCeAutorizacao' : 'NFeAutorizacao';
     const exclusivo = this.deps.contribuinteExclusivoIbsCbs === true || semIeDoEmitente(nfe);
-    const url = getSefazUrl(uf, sefazEnv, service, exclusivo);
+    const svc = svcDoTipoEmissao(nfe.identificacao.tipoEmissao);
+    if (svc && modelo === '65') {
+      throw new NFeError('Contingencia SVC (tpEmis 6/7) e so para NF-e; NFC-e usa tpEmis 9 (offline)');
+    }
+    if (svc && UF_SVC[uf] !== svc) {
+      const certo = UF_SVC[uf] === 'SVC-AN' ? 6 : 7;
+      throw new NFeError(`${uf} usa ${UF_SVC[uf]} na contingencia: informe tipoEmissao ${certo}`);
+    }
+    const url = svc ? getSvcUrl(uf, sefazEnv, 'NFeAutorizacao', svc) : getSefazUrl(uf, sefazEnv, service, exclusivo);
 
     // NFC-e: insere infNFeSupl ANTES do envio (apos Signature, antes de </NFe>)
     if (modelo === '65') {
@@ -79,7 +96,8 @@ export class TransmitNFeUseCase {
           : this.insertInfNFeSuplBeforeSend(signedXml, nfe, sefazEnv, uf, cIdToken ?? '', csc ?? '');
     }
 
-    const envelope = buildAutorizacaoEnvelope(signedXml);
+    const sincrono = this.deps.sincrono !== false;
+    const envelope = buildAutorizacaoEnvelope(signedXml, String(Date.now()).slice(-15), sincrono);
 
     const response = await transport.send({
       url,
@@ -102,7 +120,20 @@ export class TransmitNFeUseCase {
         codigoStatus: result.cStat,
         motivo: result.xMotivo,
         xmlProtocolado: nfeProc,
-        dataAutorizacao: result.dhRecbto ? new Date(result.dhRecbto) : undefined
+        dataAutorizacao: result.dhRecbto ? new Date(result.dhRecbto) : undefined,
+        xmlAssinado: signedXml
+      };
+    }
+
+    // Lote recebido para processamento assíncrono: devolve o recibo.
+    if (result.cStat === '103' && result.nRec) {
+      return {
+        autorizada: false,
+        chaveAcesso: signedXml.match(/Id="NFe([0-9A-Z]{44})"/)?.[1] ?? '',
+        codigoStatus: result.cStat,
+        motivo: result.xMotivo,
+        recibo: result.nRec,
+        xmlAssinado: signedXml
       };
     }
 

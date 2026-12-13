@@ -257,6 +257,41 @@ await nfe.manifestar.desconhecer({ ...input, justificativa: 'Nao reconheco esta 
 await nfe.manifestar.naoRealizada({ ...input, justificativa: 'Mercadoria devolvida' });
 ```
 
+### Servicos da SEFAZ
+
+```typescript
+// Status do webservice (107 = em operacao); NFC-e e SVC tambem
+const st = await nfe.statusServico();             // { emOperacao, tempoMedio, ... }
+await nfe.statusServico({ modelo: '65' });
+await nfe.statusServico({ svc: true });           // SVC da UF do core
+
+// Consulta cadastro (CNPJ, IE ou CPF) — nem toda UF oferece
+const cad = await nfe.consultarCadastro({ uf: 'MT', cnpj: '12345678000195' });
+cad.contribuintes[0].situacao;                    // '1' = habilitado
+
+// Envio assincrono (indSinc=0) + consulta do recibo
+const nfeAsync = NFeCore.create({ ...config, sincrono: false });
+const t = await nfeAsync.transmitir(nota);        // { recibo, xmlAssinado }
+const r = await nfeAsync.consultarRecibo(t.recibo!, { nfesAssinadas: [t.xmlAssinado!] });
+r.xmlProtocolado[t.chaveAcesso];                  // nfeProc da autorizada
+
+// Recuperar o nfeProc de uma transmissao cuja resposta se perdeu
+const c = await nfe.consultarProtocolo(chave, xmlAssinado); // c.xmlProtocolado
+
+// CSC da NFC-e (UFs com webservice: AM, GO)
+await nfe.gerenciarCsc({ cnpj: '12345678000195', operacao: 'consultar' });
+
+// Inutilizacao de NFC-e
+await nfe.inutilizar({ ...dados, modelo: '65' });
+```
+
+**Contingencia SVC (NF-e):** emita com `tipoEmissao: 6` (SVC-AN) ou `7` (SVC-RS), conforme a UF,
+mais `dataHoraContingencia` e `justificativaContingencia`. A transmissao vai ao SVC e a consulta
+pela chave tambem. NFC-e nao usa SVC (contingencia offline, `tipoEmissao: 9`).
+
+**XML protocolado:** cancelamento, CC-e, manifestacao, `core.eventos.*` e inutilizacao devolvem
+`xmlProtocolado` (`procEventoNFe` / `ProcInutNFe`), o XML a guardar.
+
 ### Outros eventos (`core.eventos`)
 
 Todo evento leva `chaveAcesso` e `autor` (CNPJ ou CPF do certificado); opcionais:
@@ -294,6 +329,13 @@ await nfe.eventos.epec({ ...base, dataEmissao, tipoOperacao: 1, ieEmitente, dest
 await nfe.eventos.conciliacaoFinanceira({ ...base, pagamentos });           // 110750
 await nfe.eventos.cancelamentoSubstituicao({ ...base, protocolo, justificativa,
   chaveSubstituta });                                                       // 110112 (NFC-e)
+
+// Manifestacao de varias notas num envio (ate 20)
+const lote = await nfe.manifestar.lote('12345678000195', [
+  { chaveAcesso: ch1, tipo: 'ciencia' },
+  { chaveAcesso: ch2, tipo: 'naoRealizada', justificativa: 'Mercadoria nao recebida' }
+]);
+lote.eventos.map((e) => e.registrado);
 
 // Qualquer outro, montando o detEvento a mao
 await nfe.eventos.enviar({ ...base, montar: (ctx) => ({ tpEvento, descEvento, destino: 'SVRS', corpo }) });

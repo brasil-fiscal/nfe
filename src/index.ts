@@ -6,8 +6,13 @@ export type {
   CancelaInput,
   CartaCorrecaoInput,
   InutilizaInput,
-  ManifestacaoInput
+  ManifestacaoInput,
+  Eventos,
+  EventoInput
 } from './core/NFeCore';
+export { EventoUseCase, resolverDestino } from './application/use-cases/EventoUseCase';
+export type { EventoBaseInput, EventoEnviado } from './application/use-cases/EventoUseCase';
+export * from './infra/sefaz/eventos';
 export type { NFeConfig, NFeEnvironment, TransmitResult, ConsultResult } from './core/types';
 
 // Domain entities

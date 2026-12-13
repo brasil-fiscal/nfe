@@ -15,6 +15,13 @@ import { InutilizaNFeUseCase } from '@nfe/application/use-cases/InutilizaNFeUseC
 import { DistribuicaoDFeUseCase } from '@nfe/application/use-cases/DistribuicaoDFeUseCase';
 import { ManifestacaoUseCase } from '@nfe/application/use-cases/ManifestacaoUseCase';
 import { GerarDanfeUseCase } from '@nfe/application/use-cases/GerarDanfeUseCase';
+import {
+  EventoUseCase,
+  EventoBaseInput,
+  EventoEnviado
+} from '@nfe/application/use-cases/EventoUseCase';
+import * as ev from '@nfe/infra/sefaz/eventos';
+import type { ContextoEvento, DetalheEvento } from '@nfe/infra/sefaz/eventos';
 import { NFeEnvironment, TransmitResult, ConsultResult } from '@nfe/core/types';
 import { NFeError } from '@nfe/shared/errors/NFeError';
 import { NFeProps } from '@nfe/domain/entities/NFe';
@@ -86,6 +93,58 @@ type Manifestar = {
   naoRealizada(input: ManifestacaoInput): Promise<ManifestacaoResult>;
 };
 
+/** Entrada de um evento tipado: campos do evento + chave, autor e sequência. */
+export type EventoInput<T> = T & EventoBaseInput;
+type Enviar<T> = (input: EventoInput<T>) => Promise<EventoEnviado>;
+
+/**
+ * Eventos da NF-e/NFC-e além de cancelamento, CC-e e manifestação. Cada método
+ * escolhe o destino (UF, Ambiente Nacional ou SVRS) e o cOrgao do evento.
+ */
+export type Eventos = {
+  /** Qualquer evento, com o `detEvento` montado por você. */
+  enviar(input: EventoBaseInput & { montar: (ctx: ContextoEvento) => DetalheEvento }): Promise<EventoEnviado>;
+  // Reforma Tributária (NT 2025.002 / 2026.011 / 2026.006)
+  pagamentoIntegral: Enviar<ev.PagamentoIntegralInput>;
+  importacaoZfmNaoConvertida: Enviar<ev.ImportacaoZfmNaoConvertidaInput>;
+  bemNaoInternalizado: Enviar<ev.BemNaoInternalizadoInput>;
+  perecimentoFornecedor: Enviar<ev.PerecimentoFornecedorInput>;
+  fornecimentoNaoRealizado: Enviar<ev.FornecimentoNaoRealizadoInput>;
+  previsaoEntrega: Enviar<ev.PrevisaoEntregaInput>;
+  pagamentoAntecipado: Enviar<ev.PagamentoAntecipadoInput>;
+  apropriacaoCreditoPresumido: Enviar<ev.ApropriacaoCreditoPresumidoInput>;
+  estornoCreditoPresumidoNota: Enviar<ev.EstornoCreditoPresumidoNotaInput>;
+  estornoCreditoPresumidoEvento: Enviar<ev.EstornoCreditoPresumidoEventoInput>;
+  creditoCbsDevolucao: Enviar<ev.CreditoCbsDevolucaoInput>;
+  perecimentoAdquirente: Enviar<ev.PerecimentoAdquirenteInput>;
+  aceiteDebitoNotaCredito: Enviar<ev.AceiteInput>;
+  aceiteCreditoNotaDebito: Enviar<ev.AceiteInput>;
+  imobilizacao: Enviar<ev.ImobilizacaoInput>;
+  creditoCombustivel: Enviar<ev.CreditoCombustivelInput>;
+  estornoCreditoCombustivel: Enviar<ev.EstornoCreditoCombustivelInput>;
+  creditoAtividade: Enviar<ev.CreditoAtividadeInput>;
+  estornoCreditoAtividade: Enviar<ev.EstornoCreditoAtividadeInput>;
+  estornoCreditoAtividadeAutomatico: Enviar<ev.CreditoAtividadeInput>;
+  ibsEntradaAreaIncentivada: Enviar<ev.IbsEntradaAreaIncentivadaInput>;
+  participacaoConsorcio: Enviar<ev.ParticipacaoConsorcioInput>;
+  estornoCreditoGenerico: Enviar<ev.CreditoAtividadeInput>;
+  transferenciaCredito: Enviar<ev.TransferenciaCreditoInput>;
+  cancelamentoEvento: Enviar<ev.CancelamentoEventoInput>;
+  vinculacaoPagamento: Enviar<ev.VinculacaoPagamentoInput>;
+  // Operação
+  cancelamentoSubstituicao: Enviar<ev.CancelamentoSubstituicaoInput>;
+  comprovanteEntrega: Enviar<ev.ComprovanteEntregaInput>;
+  cancelamentoComprovanteEntrega: Enviar<ev.CancelamentoProtocoloEventoInput>;
+  insucessoEntrega: Enviar<ev.InsucessoEntregaInput>;
+  cancelamentoInsucessoEntrega: Enviar<ev.CancelamentoProtocoloEventoInput>;
+  epec: Enviar<ev.EpecInput>;
+  atorInteressado: Enviar<ev.AtorInteressadoInput>;
+  conciliacaoFinanceira: Enviar<ev.ConciliacaoFinanceiraInput>;
+  cancelamentoConciliacaoFinanceira: Enviar<ev.CancelamentoProtocoloEventoInput>;
+  pedidoProrrogacao: Enviar<ev.PedidoProrrogacaoInput>;
+  cancelamentoProrrogacao: Enviar<ev.CancelamentoProrrogacaoInput>;
+};
+
 function toEnvironment(ambiente: NFeAmbiente): NFeEnvironment {
   return ambiente === 'homologacao' ? 'homologation' : 'production';
 }
@@ -102,6 +161,7 @@ export class NFeCore {
   private readonly contribuinteExclusivoIbsCbs: boolean;
   private readonly qrCodeVersao?: 2 | 3;
   readonly manifestar: Manifestar;
+  readonly eventos: Eventos;
 
   private constructor(config: NFeCoreConfig) {
     this.certificate = config.certificate ?? new A1CertificateProvider(config.pfx, config.senha);
@@ -131,6 +191,62 @@ export class NFeCore {
         manifestacaoUseCase.desconhecer(input),
       naoRealizada: (input: ManifestacaoInput): Promise<ManifestacaoResult> =>
         manifestacaoUseCase.naoRealizada(input)
+    };
+    this.eventos = this.criarEventos();
+  }
+
+  private criarEventos(): Eventos {
+    const useCase = new EventoUseCase({
+      certificate: this.certificate,
+      transport: this.transport,
+      xmlSigner: this.xmlSigner,
+      environment: this.environment,
+      uf: this.uf,
+      contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs
+    });
+    const de =
+      <T>(montar: (i: T, ctx: ContextoEvento) => DetalheEvento): Enviar<T> =>
+        (input: EventoInput<T>): Promise<EventoEnviado> =>
+          useCase.execute({ ...input, montar: (ctx) => montar(input, ctx) });
+    return {
+      enviar: (input) => useCase.execute(input),
+      pagamentoIntegral: de(ev.pagamentoIntegral),
+      importacaoZfmNaoConvertida: de(ev.importacaoZfmNaoConvertida),
+      bemNaoInternalizado: de(ev.bemNaoInternalizado),
+      perecimentoFornecedor: de(ev.perecimentoFornecedor),
+      fornecimentoNaoRealizado: de(ev.fornecimentoNaoRealizado),
+      previsaoEntrega: de(ev.previsaoEntrega),
+      pagamentoAntecipado: de(ev.pagamentoAntecipado),
+      apropriacaoCreditoPresumido: de(ev.apropriacaoCreditoPresumido),
+      estornoCreditoPresumidoNota: de(ev.estornoCreditoPresumidoNota),
+      estornoCreditoPresumidoEvento: de(ev.estornoCreditoPresumidoEvento),
+      creditoCbsDevolucao: de(ev.creditoCbsDevolucao),
+      perecimentoAdquirente: de(ev.perecimentoAdquirente),
+      aceiteDebitoNotaCredito: de(ev.aceiteDebitoNotaCredito),
+      aceiteCreditoNotaDebito: de(ev.aceiteCreditoNotaDebito),
+      imobilizacao: de(ev.imobilizacao),
+      creditoCombustivel: de(ev.creditoCombustivel),
+      estornoCreditoCombustivel: de(ev.estornoCreditoCombustivel),
+      creditoAtividade: de(ev.creditoAtividade),
+      estornoCreditoAtividade: de(ev.estornoCreditoAtividade),
+      estornoCreditoAtividadeAutomatico: de(ev.estornoCreditoAtividadeAutomatico),
+      ibsEntradaAreaIncentivada: de(ev.ibsEntradaAreaIncentivada),
+      participacaoConsorcio: de(ev.participacaoConsorcio),
+      estornoCreditoGenerico: de(ev.estornoCreditoGenerico),
+      transferenciaCredito: de(ev.transferenciaCredito),
+      cancelamentoEvento: de(ev.cancelamentoEvento),
+      vinculacaoPagamento: de(ev.vinculacaoPagamento),
+      cancelamentoSubstituicao: de(ev.cancelamentoSubstituicao),
+      comprovanteEntrega: de(ev.comprovanteEntrega),
+      cancelamentoComprovanteEntrega: de(ev.cancelamentoComprovanteEntrega),
+      insucessoEntrega: de(ev.insucessoEntrega),
+      cancelamentoInsucessoEntrega: de(ev.cancelamentoInsucessoEntrega),
+      epec: de(ev.epec),
+      atorInteressado: de(ev.atorInteressado),
+      conciliacaoFinanceira: de(ev.conciliacaoFinanceira),
+      cancelamentoConciliacaoFinanceira: de(ev.cancelamentoConciliacaoFinanceira),
+      pedidoProrrogacao: de(ev.pedidoProrrogacao),
+      cancelamentoProrrogacao: de(ev.cancelamentoProrrogacao)
     };
   }
 

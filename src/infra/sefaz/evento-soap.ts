@@ -131,13 +131,16 @@ export function buildInutilizacaoXml(
 /**
  * Envolve XML de evento assinado em envelope SOAP para RecepcaoEvento4.
  */
-export function wrapEventoSoapEnvelope(signedEventoXml: string): string {
+export function wrapEventoSoapEnvelope(
+  signedEventoXml: string,
+  operacao = 'NFeRecepcaoEvento4'
+): string {
   const inner = signedEventoXml.replace(/<\?xml[^?]*\?>\s*/g, '');
 
   return [
     '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">',
     '<soap:Body>',
-    `<nfeDadosMsg xmlns="${NFE_NAMESPACE}/wsdl/NFeRecepcaoEvento4">`,
+    `<nfeDadosMsg xmlns="${NFE_NAMESPACE}/wsdl/${operacao}">`,
     `<envEvento versao="1.00" xmlns="${NFE_NAMESPACE}">`,
     '<idLote>1</idLote>',
     inner,

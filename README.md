@@ -257,6 +257,60 @@ await nfe.manifestar.desconhecer({ ...input, justificativa: 'Nao reconheco esta 
 await nfe.manifestar.naoRealizada({ ...input, justificativa: 'Mercadoria devolvida' });
 ```
 
+### Outros eventos (`core.eventos`)
+
+Todo evento leva `chaveAcesso` e `autor` (CNPJ ou CPF do certificado); opcionais:
+`sequencia` (nSeqEvento, default 1), `ufAutor` (default: a UF do core), `versaoAplicativo`
+e `dataHora`. A lib escolhe o destino e o `cOrgao`: SVRS (92) para os eventos da Reforma
+Tributaria, Ambiente Nacional (91) para entrega, insucesso, ator interessado, EPEC da NF-e e
+o 211122, e a autorizadora da UF para os demais. O retorno traz o `<evento>` assinado em `xml`.
+
+```typescript
+const base = { chaveAcesso: '5126...', autor: '12345678000195' };
+
+// Reforma Tributaria (NT 2025.002 / 2026.011 / 2026.006)
+await nfe.eventos.pagamentoIntegral(base);                                  // 112110
+await nfe.eventos.previsaoEntrega({ ...base, dataPrevista: '2027-02-10' }); // 112150
+await nfe.eventos.creditoCombustivel({                                      // 211140
+  ...base,
+  itens: [{ item: 1, valorIbs: 1.2, valorCbs: 8.8, quantidade: 100, unidade: 'L' }]
+});
+await nfe.eventos.aceiteDebitoNotaCredito({ ...base, aceito: true });        // 211128
+await nfe.eventos.vinculacaoPagamento({                                     // 110300
+  ...base, protocolo: '151260000000001', idTransacao: 'PIX123',
+  meioPagamento: '17', cnpjRecebedor: '12345678000195', cnpjBasePsp: '00000000'
+});
+await nfe.eventos.cancelamentoEvento({                                      // 110001
+  ...base, tpEventoCancelado: '211130', sequenciaCancelada: 1, protocoloEvento: '1512600...'
+});
+
+// Operacao
+await nfe.eventos.comprovanteEntrega({                                      // 110130
+  ...base, dataEntrega: new Date(), documentoRecebedor: '52998224725',
+  nomeRecebedor: 'Fulano', imagem: fotoDoCanhoto, local: { latitude: -15.6, longitude: -56.1 }
+});
+await nfe.eventos.epec({ ...base, dataEmissao, tipoOperacao: 1, ieEmitente, destinatario,
+  valorTotal, valorIcms });                                                 // 110140
+await nfe.eventos.conciliacaoFinanceira({ ...base, pagamentos });           // 110750
+await nfe.eventos.cancelamentoSubstituicao({ ...base, protocolo, justificativa,
+  chaveSubstituta });                                                       // 110112 (NFC-e)
+
+// Qualquer outro, montando o detEvento a mao
+await nfe.eventos.enviar({ ...base, montar: (ctx) => ({ tpEvento, descEvento, destino: 'SVRS', corpo }) });
+```
+
+Lista completa: `pagamentoIntegral`, `importacaoZfmNaoConvertida`, `bemNaoInternalizado`,
+`perecimentoFornecedor`, `fornecimentoNaoRealizado`, `previsaoEntrega`, `pagamentoAntecipado`,
+`apropriacaoCreditoPresumido`, `estornoCreditoPresumidoNota`, `estornoCreditoPresumidoEvento`,
+`creditoCbsDevolucao`, `perecimentoAdquirente`, `aceiteDebitoNotaCredito`, `aceiteCreditoNotaDebito`,
+`imobilizacao`, `creditoCombustivel`, `estornoCreditoCombustivel`, `creditoAtividade`,
+`estornoCreditoAtividade`, `estornoCreditoAtividadeAutomatico`, `ibsEntradaAreaIncentivada`,
+`participacaoConsorcio`, `estornoCreditoGenerico`, `transferenciaCredito`, `cancelamentoEvento`,
+`vinculacaoPagamento`, `cancelamentoSubstituicao`, `comprovanteEntrega`,
+`cancelamentoComprovanteEntrega`, `insucessoEntrega`, `cancelamentoInsucessoEntrega`, `epec`,
+`atorInteressado`, `conciliacaoFinanceira`, `cancelamentoConciliacaoFinanceira`,
+`pedidoProrrogacao` e `cancelamentoProrrogacao`.
+
 ### Gerar DANFE (PDF)
 
 ```typescript
@@ -558,6 +612,7 @@ import { XsdSchemaValidator } from '@brasil-fiscal/nfe';
 
 const validator = new XsdSchemaValidator();
 
+validator.validateEvento(xmlEvento); // parte geral + detEvento contra o eTTTTTT_v1.00.xsd
 validator.validate(xmlEvento, 'cancelamento');
 validator.validate(xmlEvento, 'cartaCorrecao');
 validator.validate(xmlInut, 'inutilizacao');

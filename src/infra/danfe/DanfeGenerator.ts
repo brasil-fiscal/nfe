@@ -1,4 +1,4 @@
-import { DanfeData } from './xml-parser';
+import { DanfeData, DanfeItemMonofasico } from './xml-parser';
 import { formatCnpj } from '@brasil-fiscal/core';
 import { encodeChaveAcesso, getBarcodeWidth } from './barcode128';
 import { formatarChave } from '@nfe/shared/helpers/documento';
@@ -33,6 +33,13 @@ const P = 3;
 const RH = 22;
 const LH = 10;
 const LC = '#666666';
+
+const CRT: Record<string, string> = {
+  '1': '1 - SIMPLES NACIONAL',
+  '2': '2 - SIMPLES NACIONAL - EXCESSO DE SUBLIMITE',
+  '3': '3 - REGIME NORMAL',
+  '4': '4 - SIMPLES NACIONAL - MEI'
+};
 
 async function loadPdfKit(): Promise<new (options: Record<string, unknown>) => PdfDoc> {
   try {
@@ -214,8 +221,20 @@ export class DanfeGenerator {
     this.box(doc, x, y, cw[3], RH);
     this.label(doc, 'CNPJ / CPF', x + P, y + P);
     this.val(doc, this.fmtDoc(d.emitente.cnpj), x + P, y + 12);
+    y += RH;
 
-    return y + RH;
+    // NT 2026.010, item 4.2: CRT e campo reservado ao regime de apuração do IBS/CBS
+    // (sem tag publicada: não imprime conteúdo).
+    if (d.emitente.crt) {
+      this.box(doc, M, y, W * 0.5, RH);
+      this.label(doc, 'CODIGO DO REGIME TRIBUTARIO', M + P, y + P);
+      this.val(doc, CRT[d.emitente.crt] ?? d.emitente.crt, M + P, y + 12);
+      this.box(doc, M + W * 0.5, y, W * 0.5, RH);
+      this.label(doc, 'TIPO DE REGIME DE APURACAO DO IBS E DA CBS', M + W * 0.5 + P, y + P);
+      y += RH;
+    }
+
+    return y;
   }
 
   // === DESTINATARIO ===
@@ -393,11 +412,80 @@ export class DanfeGenerator {
       ['DESCONTO', t.desconto],
       ['OUTRAS DESPESAS', t.outrasDespesas],
       ['VALOR TOTAL IPI', t.valorIpi],
-      ['V. TOTAL DA NOTA', t.valorNfe]
+      ['V. TOTAL DA NOTA', t.valorTotalComTributos ?? t.valorNfe]
     ];
     this.fieldRow(doc, row2, y, c6, RH);
+    y += RH;
 
-    return y + RH;
+    // Linhas condicionadas (NT 2026.010, item 4.4): só com a informação no XML.
+    const fcp = this.presentes([
+      ['VALOR DO FCP', t.valorFcp],
+      ['VALOR DO FCP RETIDO POR ST', t.valorFcpSt],
+      ['VALOR DO DIFAL NA UF DE DESTINO', t.valorDifalDestino],
+      ['VALOR DO FCP NA UF DE DESTINO', t.valorFcpDestino]
+    ]);
+    if (fcp) {
+      this.fieldRow(doc, fcp, y, W / 4, RH);
+      y += RH;
+    }
+    const mono = this.presentes([
+      ['BC DO ICMS MONOFASICO', t.bcIcmsMono],
+      ['VALOR DO ICMS MONOFASICO', t.valorIcmsMono],
+      ['BC ICMS MONOFASICO POR RETENCAO', t.bcIcmsMonoRetencao],
+      ['V. ICMS MONOFASICO POR RETENCAO', t.valorIcmsMonoRetencao]
+    ]);
+    if (mono) {
+      this.fieldRow(doc, mono, y, W / 4, RH);
+      y += RH;
+    }
+
+    // NT 2026.010, item 4.1: bloco "Total do IBS/CBS/IS" logo após o do ICMS/IPI.
+    const r = t.ibsCbs;
+    if (r) {
+      y += 2;
+      this.sectionTitle(doc, 'TOTAL DO IBS / CBS / IS', y);
+      y += 10;
+      this.fieldRow(
+        doc,
+        [
+          ['VALOR DA CBS', r.valorCbs],
+          ['VALOR DO IBS UF', r.valorIbsUf],
+          ['VALOR DO IBS MUNICIPIO', r.valorIbsMun],
+          ['VALOR DO IMPOSTO SELETIVO', r.valorIs]
+        ],
+        y,
+        W / 4,
+        RH
+      );
+      y += RH;
+      if (r.monofasico) {
+        const m = r.monofasico;
+        this.fieldRow(
+          doc,
+          [
+            ['VALOR DO IBS MONOFASICO', m.valorIbs],
+            ['VALOR DA CBS MONOFASICA', m.valorCbs],
+            ['V. IBS MONOFASICO POR RETENCAO', m.valorIbsRetencao],
+            ['V. CBS MONOFASICA POR RETENCAO', m.valorCbsRetencao]
+          ],
+          y,
+          W / 4,
+          RH
+        );
+        y += RH;
+      }
+    }
+
+    return y;
+  }
+
+  /**
+   * Mantém a linha só se algum campo for aplicável (valor > 0). vFCP, vFCPST,
+   * vICMSUFDest e vFCPUFDest são obrigatórios no ICMSTot, então vêm 0.00 em toda nota.
+   */
+  private presentes(campos: [string, string | undefined][]): [string, string][] | null {
+    if (!campos.some(([, v]) => v !== undefined && parseFloat(v) > 0)) return null;
+    return campos.map(([l, v]) => [l, v ?? '']);
   }
 
   // === TRANSPORTADOR ===
@@ -539,7 +627,9 @@ export class DanfeGenerator {
     // Rows
     doc.font('Helvetica').fontSize(FS);
     for (const prod of d.produtos) {
-      if (y + LH > PH - M - 80) {
+      const tributosRtc = this.linhaTributosRtc(prod);
+      const altura = tributosRtc ? LH * 2 : LH;
+      if (y + altura > PH - M - 80) {
         doc.addPage();
         y = M;
       }
@@ -572,9 +662,79 @@ export class DanfeGenerator {
         cx += cols[i].width;
       }
       y += LH;
+
+      // NT 2026.010, item 4.3: classificação, base, alíquotas e valores de IBS/CBS/IS do item.
+      if (tributosRtc) {
+        this.box(doc, M, y, W, LH);
+        doc.fontSize(FS - 0.5).font('Helvetica').fillColor('#000000');
+        doc.text(tributosRtc, M + 2, y + 2, { width: W - 4, lineBreak: false, ellipsis: true, height: LH - 2 });
+        doc.fontSize(FS);
+        y += LH;
+      }
     }
 
     return y;
+  }
+
+  private fmtMono(m: NonNullable<DanfeItemMonofasico['ibs']>, un: string): string {
+    const partes: string[] = [];
+    const p = m.padrao;
+    if (p && m.modalidade === 'adRem') {
+      partes.push(`BC ${this.fmtNum(p.base, 4)} ${un} x R$ ${this.fmtNum(p.aliquota ?? '0', 4)}/${un} = ${this.fmtNum(p.valor, 2)}`);
+    } else if (p) {
+      const aliq =
+        p.aliquotaUf !== undefined
+          ? `UF ${this.fmtNum(p.aliquotaUf, 2)}% MUN ${this.fmtNum(p.aliquotaMun ?? '0', 2)}%`
+          : `${this.fmtNum(p.aliquota ?? '0', 2)}%`;
+      partes.push(`BC ${this.fmtNum(p.base, 2)} ${aliq} = ${this.fmtNum(p.valor, 2)}`);
+    }
+    const r = m.retencao;
+    if (r) {
+      partes.push(
+        m.modalidade === 'adRem'
+          ? `RETENCAO ${this.fmtNum(r.base, 4)} ${un} x R$ ${this.fmtNum(r.aliquota, 4)}/${un} = ${this.fmtNum(r.valor, 2)}`
+          : `RETENCAO BC ${this.fmtNum(r.base, 2)} ${this.fmtNum(r.aliquota, 2)}% = ${this.fmtNum(r.valor, 2)}`
+      );
+    }
+    if (m.retidoAnteriormente !== undefined) partes.push(`RETIDO ANT. ${this.fmtNum(m.retidoAnteriormente, 2)}`);
+    return partes.join(' ; ');
+  }
+
+  private linhaTributosRtc(prod: DanfeData['produtos'][number]): string {
+    const partes: string[] = [];
+    const t = prod.ibsCbs;
+    const mono = prod.ibsCbsMono;
+    if (t && mono) {
+      partes.push(`cClassTrib ${t.cClassTrib}`);
+      // Ad rem: base em quantidade e alíquota em R$ por unidade, nunca com "%" (item 4.4).
+      const un = mono.unidade || 'UN';
+      for (const [nome, m] of [['IBS', mono.ibs], ['CBS', mono.cbs]] as const) {
+        if (!m) continue;
+        partes.push(`${nome} MONOF. ${this.fmtMono(m, un)}`);
+      }
+    } else if (t) {
+      partes.push(
+        `cClassTrib ${t.cClassTrib}`,
+        `BC IBS/CBS ${this.fmtNum(t.baseCalculo, 2)}`,
+        `IBS UF ${this.fmtNum(t.aliqIbsUf, 2)}% ${this.fmtNum(t.valorIbsUf, 2)}`,
+        `IBS MUN ${this.fmtNum(t.aliqIbsMun, 2)}% ${this.fmtNum(t.valorIbsMun, 2)}`,
+        `CBS ${this.fmtNum(t.aliqCbs, 2)}% ${this.fmtNum(t.valorCbs, 2)}`
+      );
+    }
+    const is = prod.is;
+    if (is) {
+      // Ad valorem (%) e específica (R$/unidade) podem coexistir; vIS é o total (item 4.5).
+      const formas: string[] = [];
+      if (is.baseCalculo !== undefined && is.aliquota !== undefined) {
+        formas.push(`BC ${this.fmtNum(is.baseCalculo, 2)} ${this.fmtNum(is.aliquota, 2)}%`);
+      }
+      if (is.aliquotaEspecifica !== undefined) {
+        const un = is.unidade || 'UN';
+        formas.push(`${this.fmtNum(is.quantidade ?? '0', 4)} ${un} x R$ ${this.fmtNum(is.aliquotaEspecifica, 4)}/${un}`);
+      }
+      partes.push(`IS ${formas.join(' + ')} = ${this.fmtNum(is.valor, 2)}`.replace('IS  =', 'IS ='));
+    }
+    return partes.join('  |  ');
   }
 
   // === DADOS ADICIONAIS ===

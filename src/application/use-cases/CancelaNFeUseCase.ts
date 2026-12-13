@@ -23,6 +23,8 @@ type CancelaNFeDeps = {
   readonly transport: SefazTransport;
   readonly xmlSigner: XmlSigner;
   readonly environment: NFeEnvironment;
+  /** Emitente sem IE (NT 2026.007): eventos e consulta vão para a SVRS. */
+  readonly contribuinteExclusivoIbsCbs?: boolean;
 };
 
 type CancelaInput = {
@@ -59,7 +61,7 @@ export class CancelaNFeUseCase {
 
     const sefazEnv = toSefazEnv(environment);
     const modelo = input.chaveAcesso.substring(20, 22);
-    const url = getEventoUrl(uf, sefazEnv, modelo);
+    const url = getEventoUrl(uf, sefazEnv, modelo, this.deps.contribuinteExclusivoIbsCbs === true);
 
     const response = await transport.send({
       url,

@@ -36,6 +36,12 @@ export type NFeCoreConfig = {
   readonly certificate?: CertificateProvider;
   readonly cIdToken?: string;
   readonly csc?: string;
+  /**
+   * Emitente contribuinte exclusivo do IBS/CBS, sem IE (NT 2026.007): emissão,
+   * consulta, cancelamento e CC-e vão para a SVRS. Na emissão, a NF-e sem
+   * `emitente.inscricaoEstadual` já é roteada para a SVRS mesmo sem esta opção.
+   */
+  readonly contribuinteExclusivoIbsCbs?: boolean;
 };
 
 export type CancelaInput = {
@@ -88,6 +94,7 @@ export class NFeCore {
   private readonly uf: string;
   private readonly cIdToken?: string;
   private readonly csc?: string;
+  private readonly contribuinteExclusivoIbsCbs: boolean;
   readonly manifestar: Manifestar;
 
   private constructor(config: NFeCoreConfig) {
@@ -99,6 +106,7 @@ export class NFeCore {
     this.uf = config.uf;
     this.cIdToken = config.cIdToken;
     this.csc = config.csc;
+    this.contribuinteExclusivoIbsCbs = config.contribuinteExclusivoIbsCbs === true;
 
     const manifestacaoUseCase = new ManifestacaoUseCase({
       certificate: this.certificate,
@@ -154,7 +162,8 @@ export class NFeCore {
       environment: this.environment,
       uf: this.uf,
       cIdToken: this.cIdToken,
-      csc: this.csc
+      csc: this.csc,
+      contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs
     });
     return useCase.execute(nfeComAmbiente);
   }
@@ -163,7 +172,8 @@ export class NFeCore {
     const useCase = new ConsultProtocolUseCase({
       certificate: this.certificate,
       transport: this.transport,
-      environment: this.environment
+      environment: this.environment,
+      contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs
     });
     return useCase.execute(chaveAcesso);
   }
@@ -173,7 +183,8 @@ export class NFeCore {
       certificate: this.certificate,
       transport: this.transport,
       xmlSigner: this.xmlSigner,
-      environment: this.environment
+      environment: this.environment,
+      contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs
     });
     return useCase.execute(input);
   }
@@ -183,7 +194,8 @@ export class NFeCore {
       certificate: this.certificate,
       transport: this.transport,
       xmlSigner: this.xmlSigner,
-      environment: this.environment
+      environment: this.environment,
+      contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs
     });
     return useCase.execute(input);
   }

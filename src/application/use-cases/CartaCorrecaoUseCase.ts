@@ -23,6 +23,8 @@ type CartaCorrecaoDeps = {
   readonly transport: SefazTransport;
   readonly xmlSigner: XmlSigner;
   readonly environment: NFeEnvironment;
+  /** Emitente sem IE (NT 2026.007): eventos e consulta vão para a SVRS. */
+  readonly contribuinteExclusivoIbsCbs?: boolean;
 };
 
 type CartaCorrecaoInput = {
@@ -59,7 +61,7 @@ export class CartaCorrecaoUseCase {
     const envelope = wrapEventoSoapEnvelope(signedXml);
 
     const sefazEnv = toSefazEnv(environment);
-    const url = getSefazUrl(uf, sefazEnv, 'RecepcaoEvento');
+    const url = getSefazUrl(uf, sefazEnv, 'RecepcaoEvento', this.deps.contribuinteExclusivoIbsCbs === true);
 
     const response = await transport.send({
       url,

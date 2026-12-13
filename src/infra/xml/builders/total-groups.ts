@@ -1,3 +1,4 @@
+import type { ICMSProps } from '@nfe/domain/entities/Produto';
 import { NFeProps } from '@nfe/domain/entities/NFe';
 import { tag, tagGroup, formatNumber, formatDateOnly } from '../xml-helper';
 import { totaisIbsCbsDoItem } from './ibscbs-groups';
@@ -132,7 +133,8 @@ function acumular(nfe: NFeProps): Acumulado {
   };
 
   for (const prod of nfe.produtos) {
-    const icms = prod.icms;
+    // Sem ICMS (contribuinte exclusivo do IBS/CBS): os totais de ICMS ficam zerados.
+    const icms: Partial<ICMSProps> = prod.icms ?? {};
 
     a.vProd += prod.valorTotal;
     a.vDesc += prod.valorDesconto || 0;

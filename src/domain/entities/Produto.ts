@@ -280,7 +280,11 @@ export type ProdutoProps = {
   readonly outrasDespesas?: number;
   readonly ean?: string;
   readonly eanTributavel?: string;
-  readonly icms: ICMSProps;
+  /**
+   * Grupo ICMS. Obrigatório (ou `issqn`) para quem tem IE; proibido para o
+   * contribuinte exclusivo do IBS/CBS (emitente sem IE, NT 2026.007).
+   */
+  readonly icms?: ICMSProps;
   readonly pis: PISProps;
   readonly cofins: COFINSProps;
   readonly ipi?: IPIProps;
@@ -362,7 +366,7 @@ export type ImpostoSeletivoProps = {
   readonly baseCalculo: number;
   /** pIS — aliquota ad valorem. */
   readonly aliquota: number;
-  /** pISEspec — aliquota especifica por unidade. */
+  /** adRemIS (antigo pISEspec) — aliquota especifica por unidade. */
   readonly aliquotaEspecifica?: number;
   /** uTrib — unidade de medida tributavel. */
   readonly unidadeTributavel: string;

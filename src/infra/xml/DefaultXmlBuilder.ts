@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { XmlBuilder } from '@nfe/contracts/XmlBuilder';
+import { validarRegrasIbsCbsExclusivo } from '@nfe/domain/rules/contribuinte-exclusivo-ibscbs';
+import { NFeError } from '@nfe/shared/errors/NFeError';
 import {
   NFeProps,
   NFeIdentificacao,
@@ -48,6 +50,10 @@ const NFE_NAMESPACE = 'http://www.portalfiscal.inf.br/nfe';
 
 export class DefaultXmlBuilder implements XmlBuilder {
   build(nfe: NFeProps): string {
+    // NT 2026.007 / B25-90: falha antes de gerar XML que a SEFAZ rejeitaria.
+    const erros = validarRegrasIbsCbsExclusivo(nfe);
+    if (erros.length > 0) throw new NFeError(erros.join('; '));
+
     const uf = nfe.identificacao.uf;
     const cUF = UF_CODES[uf] || uf;
     const dataEmissao = nfe.identificacao.dataEmissao ?? new Date();

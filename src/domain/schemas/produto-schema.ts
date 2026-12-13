@@ -169,6 +169,46 @@ const creditoPresumidoEnteSchema = z
     message: 'Informe vCredPres ou vCredPresCondSus no credito presumido'
   });
 
+const biocombustivelSchema = z.object({
+  quantidade: z.number().min(0),
+  valorDiferenca: z.number().min(0)
+});
+
+/** Monofasia de um tributo (IBS ou CBS): ad rem ou ad valorem (NT 2025.002 v1.50). */
+function monofasiaTributoSchema(ibs: boolean): z.ZodType {
+  const adRem = z.object({
+    modalidade: z.literal('adRem'),
+    padrao: z
+      .object({ quantidade: z.number().min(0), aliquota: z.number().min(0), valor: z.number().min(0) })
+      .optional(),
+    retencao: z
+      .object({ quantidade: z.number().min(0), aliquota: z.number().min(0), valor: z.number().min(0) })
+      .optional(),
+    valorRetidoAnteriormente: z.number().min(0).optional(),
+    biocombustivel: biocombustivelSchema.optional()
+  });
+  const padraoAdValorem = ibs
+    ? z.object({
+        baseCalculo: z.number().min(0),
+        aliquotaUf: z.number().min(0),
+        valorUf: z.number().min(0),
+        aliquotaMun: z.number().min(0),
+        valorMun: z.number().min(0),
+        valor: z.number().min(0)
+      })
+    : z.object({ baseCalculo: z.number().min(0), aliquota: z.number().min(0), valor: z.number().min(0) });
+  const adValorem = z.object({
+    modalidade: z.literal('adValorem'),
+    padrao: padraoAdValorem.optional(),
+    retencao: z
+      .object({ baseCalculo: z.number().min(0), aliquota: z.number().min(0), valor: z.number().min(0) })
+      .optional(),
+    valorRetidoAnteriormente: z.number().min(0).optional(),
+    biocombustivel: biocombustivelSchema.optional()
+  });
+  return z.discriminatedUnion('modalidade', [adRem, adValorem]);
+}
+
 export const ibsCbsSchema = z.object({
   cst: z.string().min(1).max(3),
   cClassTrib: z.string().min(1).max(6),
@@ -204,6 +244,8 @@ export const ibsCbsSchema = z.object({
     .optional(),
   monofasia: z
     .object({
+      ibs: monofasiaTributoSchema(true).optional(),
+      cbs: monofasiaTributoSchema(false).optional(),
       padrao: z
         .object({
           quantidade: z.number().min(0),
@@ -244,7 +286,11 @@ export const ibsCbsSchema = z.object({
     })
     .optional(),
   transferenciaCredito: z
-    .object({ valorIbs: z.number().min(0), valorCbs: z.number().min(0) })
+    .object({
+      competencia: z.string().regex(/^\d{4}-\d{2}$/, 'Use o formato AAAA-MM').optional(),
+      valorIbs: z.number().min(0),
+      valorCbs: z.number().min(0)
+    })
     .optional(),
   ajusteCompetencia: z
     .object({
@@ -290,7 +336,7 @@ export const produtoSchema = z.object({
   outrasDespesas: z.number().min(0).optional(),
   ean: z.string().max(14).optional(),
   eanTributavel: z.string().max(14).optional(),
-  icms: icmsSchema,
+  icms: icmsSchema.optional(),
   pis: pisSchema,
   cofins: cofinsSchema,
   ipi: ipiSchema.optional(),

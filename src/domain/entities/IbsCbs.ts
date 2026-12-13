@@ -87,7 +87,11 @@ export type MonofasiaRetencaoProps = {
   readonly valorCbs: number;
 };
 
-/** gMonoDif — monofasia com diferimento. */
+/**
+ * gMonoDif — monofasia com diferimento.
+ * @deprecated Removido do leiaute pela NT 2025.002 v1.50 (em producao desde 03/11/2026);
+ * informar gera erro.
+ */
 export type MonofasiaDiferimentoProps = {
   readonly percentualIbs: number;
   readonly valorIbs: number;
@@ -95,12 +99,70 @@ export type MonofasiaDiferimentoProps = {
   readonly valorCbs: number;
 };
 
-/** gIBSCBSMono — tributacao monofasica de IBS/CBS. */
+/** gpBioDiferenca — diferenca do biocombustivel na mistura. */
+export type MonofasiaBiocombustivelProps = {
+  /** qBCBioComb — quantidade de biocombustivel. */
+  readonly quantidade: number;
+  /** vIBSDiferenca / vCBSDiferenca. */
+  readonly valorDiferenca: number;
+};
+
+/** Monofasia ad rem (aliquota em R$ por unidade): gIBSMonoAdRem / gCBSMonoAdRem. */
+export type MonofasiaAdRemProps = {
+  readonly modalidade: 'adRem';
+  /** gMonoPadrao: qBCMono, adRem*, v*Mono. */
+  readonly padrao?: { readonly quantidade: number; readonly aliquota: number; readonly valor: number };
+  /** gMonoReten: qBCMonoReten, adRem*Reten, v*MonoReten. */
+  readonly retencao?: { readonly quantidade: number; readonly aliquota: number; readonly valor: number };
+  /** gMonoRet: v*MonoRet — valor retido anteriormente. */
+  readonly valorRetidoAnteriormente?: number;
+  readonly biocombustivel?: MonofasiaBiocombustivelProps;
+};
+
+/** IBS ad valorem: gIBSMonoAdValorem (aliquotas percentuais de UF e Municipio). */
+export type MonofasiaIbsAdValoremProps = {
+  readonly modalidade: 'adValorem';
+  /** gMonoPadrao: vBCMono, pAliqMonoUF, vIBSMonoUF, pAliqMonoMun, vIBSMonoMun, vIBSMono. */
+  readonly padrao?: {
+    readonly baseCalculo: number;
+    readonly aliquotaUf: number;
+    readonly valorUf: number;
+    readonly aliquotaMun: number;
+    readonly valorMun: number;
+    readonly valor: number;
+  };
+  /** gMonoReten: vBCMonoReten, pAliqMonoReten, vIBSMonoReten. */
+  readonly retencao?: { readonly baseCalculo: number; readonly aliquota: number; readonly valor: number };
+  readonly valorRetidoAnteriormente?: number;
+  readonly biocombustivel?: MonofasiaBiocombustivelProps;
+};
+
+/** CBS ad valorem: gCBSMonoAdValorem. */
+export type MonofasiaCbsAdValoremProps = {
+  readonly modalidade: 'adValorem';
+  /** gMonoPadrao: vBCMono, pAliqMonoCBS, vCBSMono. */
+  readonly padrao?: { readonly baseCalculo: number; readonly aliquota: number; readonly valor: number };
+  readonly retencao?: { readonly baseCalculo: number; readonly aliquota: number; readonly valor: number };
+  readonly valorRetidoAnteriormente?: number;
+  readonly biocombustivel?: MonofasiaBiocombustivelProps;
+};
+
+/**
+ * gIBSCBSMono — tributacao monofasica de IBS/CBS (leiaute da NT 2025.002 v1.50).
+ *
+ * Forma recomendada: `ibs` e `cbs`, cada um ad rem ou ad valorem. Os campos
+ * `padrao`, `retencao` e `retidoAnteriormente` continuam aceitos e viram a
+ * modalidade ad rem para IBS e CBS (de `retidoAnteriormente` so os valores
+ * seguem no leiaute).
+ */
 export type MonofasiaIbsCbsProps = {
+  readonly ibs?: MonofasiaAdRemProps | MonofasiaIbsAdValoremProps;
+  readonly cbs?: MonofasiaAdRemProps | MonofasiaCbsAdValoremProps;
   readonly padrao?: MonofasiaPadraoProps;
   readonly retencao?: MonofasiaRetencaoProps;
-  /** gMonoRet — imposto retido anteriormente. */
+  /** gMonoRet — imposto retido anteriormente (so os valores seguem no leiaute). */
   readonly retidoAnteriormente?: MonofasiaRetencaoProps;
+  /** @deprecated gMonoDif saiu do leiaute (NT 2025.002 v1.50); informar gera erro. */
   readonly diferimento?: MonofasiaDiferimentoProps;
   /** vTotIBSMonoItem — total do IBS monofasico do item. */
   readonly totalIbs: number;
@@ -110,6 +172,11 @@ export type MonofasiaIbsCbsProps = {
 
 /** gTransfCred — transferencia de credito. */
 export type TransferenciaCreditoProps = {
+  /**
+   * competApur — periodo de apuracao (AAAA-MM). Obrigatorio no leiaute a partir
+   * do PL_010i (NT 2025.002 v1.60, producao em 14/12/2026).
+   */
+  readonly competencia?: string;
   readonly valorIbs: number;
   readonly valorCbs: number;
 };

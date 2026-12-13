@@ -204,30 +204,100 @@ describe('DefaultXmlBuilder — IBS/CBS e regimes da reforma', () => {
     assert.ok(xml.includes('<gTribCompraGov><pAliqIBSUF>0.1000</pAliqIBSUF>'));
   });
 
-  it('deve emitir gIBSCBSMono no lugar do gIBSCBS', () => {
+  it('monofasia legada (padrao/retencao/retidoAnteriormente) vira ad rem no leiaute da NT 2025.002 v1.50', () => {
     const xml = validar(
       nfeComIbsCbs({
         cst: '620',
         cClassTrib: '000003',
         monofasia: {
-          padrao: {
-            quantidade: 100,
-            aliquotaIbs: 0.01,
-            aliquotaCbs: 0.09,
-            valorIbs: 1,
-            valorCbs: 9
-          },
-          diferimento: { percentualIbs: 50, valorIbs: 0.5, percentualCbs: 50, valorCbs: 4.5 },
+          padrao: { quantidade: 100, aliquotaIbs: 0.01, aliquotaCbs: 0.09, valorIbs: 1, valorCbs: 9 },
+          retencao: { quantidade: 10, aliquotaIbs: 0.01, valorIbs: 0.1, aliquotaCbs: 0.09, valorCbs: 0.9 },
+          retidoAnteriormente: { quantidade: 5, aliquotaIbs: 0.01, valorIbs: 0.05, aliquotaCbs: 0.09, valorCbs: 0.45 },
           totalIbs: 1,
           totalCbs: 9
         }
       })
     );
 
-    assert.ok(xml.includes('<gIBSCBSMono><gMonoPadrao><qBCMono>100.0000</qBCMono>'));
-    assert.ok(xml.includes('<gMonoDif><pDifIBS>50.0000</pDifIBS>'));
-    assert.ok(xml.includes('<vTotIBSMonoItem>1.00</vTotIBSMonoItem>'));
+    assert.ok(
+      xml.includes(
+        '<gIBSCBSMono><gIBSMonoAdRem><gMonoPadrao><qBCMono>100.0000</qBCMono><adRemIBS>0.0100</adRemIBS>' +
+          '<vIBSMono>1.00</vIBSMono></gMonoPadrao><gMonoReten><qBCMonoReten>10.0000</qBCMonoReten>' +
+          '<adRemIBSReten>0.0100</adRemIBSReten><vIBSMonoReten>0.10</vIBSMonoReten></gMonoReten>' +
+          '<gMonoRet><vIBSMonoRet>0.05</vIBSMonoRet></gMonoRet></gIBSMonoAdRem>'
+      )
+    );
+    assert.ok(xml.includes('<gCBSMonoAdRem><gMonoPadrao><qBCMono>100.0000</qBCMono><adRemCBS>0.0900</adRemCBS>'));
+    assert.ok(xml.includes('<gMonoRet><vCBSMonoRet>0.45</vCBSMonoRet></gMonoRet></gCBSMonoAdRem><vTotIBSMonoItem>1.00'));
     assert.ok(!xml.includes('<gIBSCBS>'));
+    // Totais do gMono somam padrão, retenção e retido anteriormente.
+    assert.ok(
+      xml.includes(
+        '<gMono><vIBSMono>1.00</vIBSMono><vCBSMono>9.00</vCBSMono><vIBSMonoReten>0.10</vIBSMonoReten>' +
+          '<vCBSMonoReten>0.90</vCBSMonoReten><vIBSMonoRet>0.05</vIBSMonoRet><vCBSMonoRet>0.45</vCBSMonoRet></gMono>'
+      )
+    );
+  });
+
+  it('monofasia ad valorem (IBS UF/Mun e CBS) com diferença do biocombustível', () => {
+    const xml = validar(
+      nfeComIbsCbs({
+        cst: '620',
+        cClassTrib: '000003',
+        monofasia: {
+          ibs: {
+            modalidade: 'adValorem',
+            padrao: { baseCalculo: 1000, aliquotaUf: 0.05, valorUf: 0.5, aliquotaMun: 0.05, valorMun: 0.5, valor: 1 },
+            retencao: { baseCalculo: 200, aliquota: 0.1, valor: 0.2 },
+            biocombustivel: { quantidade: 12.5, valorDiferenca: 0.03 }
+          },
+          cbs: {
+            modalidade: 'adValorem',
+            padrao: { baseCalculo: 1000, aliquota: 0.9, valor: 9 },
+            valorRetidoAnteriormente: 1.5
+          },
+          totalIbs: 1.2,
+          totalCbs: 9
+        }
+      })
+    );
+
+    assert.ok(
+      xml.includes(
+        '<gIBSMonoAdValorem><gMonoPadrao><vBCMono>1000.00</vBCMono><pAliqMonoUF>0.0500</pAliqMonoUF>' +
+          '<vIBSMonoUF>0.50</vIBSMonoUF><pAliqMonoMun>0.0500</pAliqMonoMun><vIBSMonoMun>0.50</vIBSMonoMun>' +
+          '<vIBSMono>1.00</vIBSMono></gMonoPadrao><gMonoReten><vBCMonoReten>200.00</vBCMonoReten>' +
+          '<pAliqMonoReten>0.1000</pAliqMonoReten><vIBSMonoReten>0.20</vIBSMonoReten></gMonoReten>' +
+          '<gpBioDiferenca><qBCBioComb>12.5000</qBCBioComb><vIBSDiferenca>0.03</vIBSDiferenca></gpBioDiferenca>' +
+          '</gIBSMonoAdValorem>'
+      )
+    );
+    assert.ok(
+      xml.includes(
+        '<gCBSMonoAdValorem><gMonoPadrao><vBCMono>1000.00</vBCMono><pAliqMonoCBS>0.9000</pAliqMonoCBS>' +
+          '<vCBSMono>9.00</vCBSMono></gMonoPadrao><gMonoRet><vCBSMonoRet>1.50</vCBSMonoRet></gMonoRet></gCBSMonoAdValorem>'
+      )
+    );
+    assert.ok(xml.includes('<gMono><vIBSMono>1.00</vIBSMono><vCBSMono>9.00</vCBSMono><vIBSMonoReten>0.20</vIBSMonoReten>'));
+  });
+
+  it('monofasia com diferimento (gMonoDif, removido do leiaute): erro claro', () => {
+    assert.throws(
+      () =>
+        builder.build(
+          nfeComIbsCbs({
+            cst: '620',
+            cClassTrib: '000003',
+            monofasia: {
+              padrao: { quantidade: 100, aliquotaIbs: 0.01, aliquotaCbs: 0.09, valorIbs: 1, valorCbs: 9 },
+              diferimento: { percentualIbs: 50, valorIbs: 0.5, percentualCbs: 50, valorCbs: 4.5 },
+              totalIbs: 1,
+              totalCbs: 9
+            }
+          })
+        ),
+      /gMonoDif/
+    );
   });
 
   it('deve emitir gTransfCred', () => {
@@ -235,11 +305,23 @@ describe('DefaultXmlBuilder — IBS/CBS e regimes da reforma', () => {
       nfeComIbsCbs({
         cst: '000',
         cClassTrib: '000001',
-        transferenciaCredito: { valorIbs: 10, valorCbs: 90 }
+        transferenciaCredito: { competencia: '2026-12', valorIbs: 10, valorCbs: 90 }
       })
     );
 
-    assert.ok(xml.includes('<gTransfCred><vIBS>10.00</vIBS><vCBS>90.00</vCBS></gTransfCred>'));
+    assert.ok(
+      xml.includes('<gTransfCred><competApur>2026-12</competApur><vIBS>10.00</vIBS><vCBS>90.00</vCBS></gTransfCred>')
+    );
+  });
+
+  it('gTransfCred sem competência: erro claro (competApur obrigatório no PL_010i)', () => {
+    assert.throws(
+      () =>
+        builder.build(
+          nfeComIbsCbs({ cst: '000', cClassTrib: '000001', transferenciaCredito: { valorIbs: 10, valorCbs: 90 } })
+        ),
+      /competApur/
+    );
   });
 
   it('deve emitir gAjusteCompet', () => {

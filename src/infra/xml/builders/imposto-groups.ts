@@ -1,3 +1,4 @@
+import { NFeError } from '@nfe/shared/errors/NFeError';
 import { ProdutoProps, ICMSProps } from '@nfe/domain/entities/Produto';
 import { tag, tagGroup, formatNumber } from '../xml-helper';
 import { buildIBSCBS } from './ibscbs-groups';
@@ -205,6 +206,7 @@ function monofasico(icms: ICMSProps, cst: string): string {
  */
 export function buildICMS(prod: ProdutoProps): string {
   const icms = prod.icms;
+  if (!icms) return '';
   const orig = tag('orig', String(icms.origem));
 
   if (icms.csosn) return tagGroup('ICMS', buildICMSSN(icms, orig));
@@ -683,8 +685,9 @@ export function buildIS(prod: ProdutoProps): string {
       tag('cClassTribIS', is.cClassTrib) +
       tag('vBCIS', formatNumber(is.baseCalculo, 2)) +
       tag('pIS', formatNumber(is.aliquota, 4)) +
+      // pISEspec virou adRemIS no PL_010i (NT 2025.002 v1.60).
       tag(
-        'pISEspec',
+        'adRemIS',
         is.aliquotaEspecifica !== undefined ? formatNumber(is.aliquotaEspecifica, 4) : undefined
       ) +
       tag('uTrib', is.unidadeTributavel) +
@@ -706,9 +709,16 @@ export function buildImpostos(prod: ProdutoProps): string {
       ? tag('vTotTrib', formatNumber(prod.tributosAproximados, 2))
       : '';
 
+  // Sem ICMS e sem ISSQN (contribuinte exclusivo do IBS/CBS, NT 2026.007) o
+  // choice inteiro sai: IPI e II só existem junto com o ICMS.
+  if (!prod.icms && !prod.issqn && (prod.ipi || prod.ii)) {
+    throw new NFeError(`Produto ${prod.codigo}: IPI e II exigem o grupo ICMS no leiaute da NF-e`);
+  }
   const principal = prod.issqn
     ? buildIPI(prod) + buildISSQN(prod)
-    : buildICMS(prod) + buildIPI(prod) + buildII(prod);
+    : prod.icms
+      ? buildICMS(prod) + buildIPI(prod) + buildII(prod)
+      : '';
 
   return tagGroup(
     'imposto',

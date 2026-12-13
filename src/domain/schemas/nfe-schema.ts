@@ -74,7 +74,7 @@ export const nfeIdentificacaoSchema = z.object({
   naturezaOperacao: z.string().min(1).max(60),
   tipoOperacao: z.literal(0).or(z.literal(1)),
   destinoOperacao: z.literal(1).or(z.literal(2)).or(z.literal(3)),
-  finalidade: z.literal(1).or(z.literal(2)).or(z.literal(3)).or(z.literal(4)),
+  finalidade: z.literal(1).or(z.literal(2)).or(z.literal(3)).or(z.literal(4)).or(z.literal(5)).or(z.literal(6)),
   consumidorFinal: z.literal(0).or(z.literal(1)),
   presencaComprador: z
     .literal(0)
@@ -112,6 +112,18 @@ export const nfeIdentificacaoSchema = z.object({
   dataPrevistaEntrega: z.date().optional(),
   municipioFatoGeradorIbs: z.string().length(7).optional(),
   indicadorIntermediador: z.literal(0).or(z.literal(1)).optional(),
+  ambiente: z.literal(1).or(z.literal(2)).optional(),
+  tipoNotaDebito: z.enum(['01', '02', '03', '04', '05', '06', '07', '08', '09']).optional(),
+  tipoNotaCredito: z.enum(['01', '02', '03', '04', '05', '06']).optional(),
+  compraGovernamental: z
+    .object({
+      tipoEnte: z.literal(1).or(z.literal(2)).or(z.literal(3)).or(z.literal(4)).or(z.literal(5)).or(z.literal(6)),
+      percentualRedutor: z.number().min(0).max(100),
+      tipoOperacao: z.int().min(1).max(4),
+      documentosAnteriores: z.array(z.string().length(44)).max(99).optional()
+    })
+    .optional(),
+  codigoIndicadorOperacao: z.string().regex(/^\d{6}$/).optional(),
   dataHoraContingencia: z.date().optional(),
   justificativaContingencia: z.string().min(15).max(256).optional(),
   notasReferenciadas: z.array(notaReferenciadaSchema).max(500).optional(),
@@ -135,6 +147,55 @@ export const nfeSchema = z
   retirada: localSchema.optional(),
   entrega: localSchema.optional(),
   intermediador: intermediadorSchema.optional(),
+  valorTotalNota: z.number().min(0).optional(),
+  totaisServico: z
+    .object({
+      valorServicos: z.number().min(0).optional(),
+      baseCalculo: z.number().min(0).optional(),
+      valorIss: z.number().min(0).optional(),
+      valorPis: z.number().min(0).optional(),
+      valorCofins: z.number().min(0).optional(),
+      dataCompetencia: z.date(),
+      valorDeducao: z.number().min(0).optional(),
+      outrasRetencoes: z.number().min(0).optional(),
+      descontoIncondicionado: z.number().min(0).optional(),
+      descontoCondicionado: z.number().min(0).optional(),
+      valorIssRetido: z.number().min(0).optional(),
+      regimeTributacao: z.int().min(1).max(6).optional()
+    })
+    .optional(),
+  retencoesTributos: z
+    .object({
+      valorRetidoPis: z.number().min(0).optional(),
+      valorRetidoCofins: z.number().min(0).optional(),
+      valorRetidoCsll: z.number().min(0).optional(),
+      baseCalculoIrrf: z.number().min(0).optional(),
+      valorIrrf: z.number().min(0).optional(),
+      baseCalculoRetencaoPrevidencia: z.number().min(0).optional(),
+      valorRetencaoPrevidencia: z.number().min(0).optional()
+    })
+    .optional(),
+  provedorAssinatura: z
+    .object({
+      cnpj: z.string().length(14),
+      chavePrivadaEmitente: z.string().min(1).optional(),
+      assinatura: z.string().min(1).optional(),
+      modulo: z.string().min(1).optional(),
+      expoente: z.string().min(1).optional()
+    })
+    .optional(),
+  vinculacaoPagamentos: z
+    .array(
+      z.object({
+        numero: z.int().min(1).max(990).optional(),
+        idTransacao: z.string().min(2).max(35),
+        meioPagamento: z.string().regex(/^\d{2}$/),
+        cnpjRecebedor: z.string().min(14).max(18),
+        cnpjBasePsp: z.string().length(8)
+      })
+    )
+    .max(99)
+    .optional(),
   exportacao: exportacaoSchema.optional(),
   compra: compraSchema.optional(),
   cana: canaSchema.optional(),

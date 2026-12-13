@@ -205,6 +205,19 @@ function monofasico(icms: ICMSProps, cst: string): string {
  * Grupo `ICMS` do item, por CST (regime normal) ou CSOSN (Simples Nacional).
  */
 export function buildICMS(prod: ProdutoProps): string {
+  // NT 2026.008: no pagamento antecipado, o ICMS do item é só o previsto para o fornecimento.
+  if (prod.icmsPrevistoPagamentoAntecipado !== undefined) {
+    if (prod.icms) {
+      throw new NFeError(`Produto ${prod.codigo}: informe icms ou icmsPrevistoPagamentoAntecipado, não os dois`);
+    }
+    return tagGroup(
+      'ICMS',
+      tagGroup(
+        'ICMSPrevistoPagtoAntecip',
+        tag('vICMSPrevisto', formatNumber(prod.icmsPrevistoPagamentoAntecipado, 2))
+      )
+    );
+  }
   const icms = prod.icms;
   if (!icms) return '';
   const orig = tag('orig', String(icms.origem));
@@ -711,12 +724,13 @@ export function buildImpostos(prod: ProdutoProps): string {
 
   // Sem ICMS e sem ISSQN (contribuinte exclusivo do IBS/CBS, NT 2026.007) o
   // choice inteiro sai: IPI e II só existem junto com o ICMS.
-  if (!prod.icms && !prod.issqn && (prod.ipi || prod.ii)) {
+  const temIcms = prod.icms !== undefined || prod.icmsPrevistoPagamentoAntecipado !== undefined;
+  if (!temIcms && !prod.issqn && (prod.ipi || prod.ii)) {
     throw new NFeError(`Produto ${prod.codigo}: IPI e II exigem o grupo ICMS no leiaute da NF-e`);
   }
   const principal = prod.issqn
     ? buildIPI(prod) + buildISSQN(prod)
-    : prod.icms
+    : temIcms
       ? buildICMS(prod) + buildIPI(prod) + buildII(prod)
       : '';
 

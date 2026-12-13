@@ -59,6 +59,11 @@ type Acumulado = {
   monoCbsRet: number;
   temMonoIbsCbs: boolean;
   temTribIbsCbs: boolean;
+  temSimplesIbsCbs: boolean;
+  vIBSSN: number;
+  vCBSSN: number;
+  temLiquido: boolean;
+  vProdLiq: number;
   vDifUF: number;
   vDifMun: number;
   vDifCBS: number;
@@ -120,6 +125,11 @@ function acumular(nfe: NFeProps): Acumulado {
     monoCbsRet: 0,
     temMonoIbsCbs: false,
     temTribIbsCbs: false,
+    temSimplesIbsCbs: false,
+    vIBSSN: 0,
+    vCBSSN: 0,
+    temLiquido: false,
+    vProdLiq: 0,
     vDifUF: 0,
     vDifMun: 0,
     vDifCBS: 0,
@@ -137,6 +147,11 @@ function acumular(nfe: NFeProps): Acumulado {
     const icms: Partial<ICMSProps> = prod.icms ?? {};
 
     a.vProd += prod.valorTotal;
+    if (prod.valorUnitarioLiquido !== undefined) {
+      a.temLiquido = true;
+      a.vProdLiq +=
+        prod.valorTotalLiquido ?? Math.round(prod.valorUnitarioLiquido * prod.quantidade * 100) / 100;
+    }
     a.vDesc += prod.valorDesconto || 0;
     a.vFrete += prod.valorFrete || 0;
     a.vSeg += prod.valorSeguro || 0;
@@ -229,6 +244,9 @@ function acumular(nfe: NFeProps): Acumulado {
       a.monoCbsRet += ibsCbs.monoCbsRet;
       a.temMonoIbsCbs = a.temMonoIbsCbs || ibsCbs.temMono;
       a.temTribIbsCbs = a.temTribIbsCbs || ibsCbs.temTributacao;
+      a.temSimplesIbsCbs = a.temSimplesIbsCbs || ibsCbs.temSimples;
+      a.vIBSSN += ibsCbs.ibsSN;
+      a.vCBSSN += ibsCbs.cbsSN;
     }
   }
 
@@ -396,7 +414,17 @@ export function buildTotais(nfe: NFeProps): string {
     ? ''
     : tagGroup(
         'IBSCBSTot',
-        tag('vBCIBSCBS', formatNumber(a.vBCIBSCBS, 2)) + gIBS + gCBS + gMono + gEstorno
+        tag('vBCIBSCBS', formatNumber(a.vBCIBSCBS, 2)) +
+          gIBS +
+          gCBS +
+          gMono +
+          gEstorno +
+          (a.temSimplesIbsCbs
+            ? tagGroup(
+                'gTribSN',
+                tag('vIBSSN', formatNumber(a.vIBSSN, 2)) + tag('vCBSSN', formatNumber(a.vCBSSN, 2))
+              )
+            : '')
       );
 
   const isTot = a.temIS ? tagGroup('ISTot', tag('vIS', formatNumber(a.vIS, 2))) : '';
@@ -405,6 +433,12 @@ export function buildTotais(nfe: NFeProps): string {
 
   return tagGroup(
     'total',
-    icmsTot + buildISSQNtot(nfe) + buildRetTrib(nfe) + isTot + ibsCbsTot + vNFTot
+    (a.temLiquido ? tag('vProdLiqTot', formatNumber(a.vProdLiq, 2)) : '') +
+      icmsTot +
+      buildISSQNtot(nfe) +
+      buildRetTrib(nfe) +
+      isTot +
+      ibsCbsTot +
+      vNFTot
   );
 }

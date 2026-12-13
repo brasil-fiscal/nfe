@@ -1,4 +1,5 @@
 import { EnderecoProps } from './Endereco';
+import type { IdentificacaoAdicionalProps } from './Emitente';
 
 export type DestinatarioProps = {
   readonly cpf?: string;
@@ -14,4 +15,8 @@ export type DestinatarioProps = {
   /** IM — Inscricao Municipal, quando ha servico sujeito ao ISSQN. */
   readonly inscricaoMunicipal?: string;
   readonly endereco?: EnderecoProps;
+  /** cCIBObra — número do CNO ou código do CIB-Obras (NT 2025.002 v1.60). */
+  readonly cibObra?: string;
+  /** gIdentificacaoAdicional — CPF de destinatário por CNPJ, ou CNPJ de destinatário por CPF. */
+  readonly identificacaoAdicional?: IdentificacaoAdicionalProps;
 };

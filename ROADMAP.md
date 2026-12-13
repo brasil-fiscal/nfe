@@ -290,8 +290,8 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 
 - [ ] Consulta Status SEFAZ (`NFeStatusServico4`) — verifica se os webservices estao operacionais *(use case no nfe, transport no core)*
 - [ ] Contingencia SVC-AN / SVC-RS — redireciona envio para webservices de contingencia nacionais, ajustando `tpEmis`, `dhCont` e `xJust` no XML
-- [ ] EPEC para NFe mod55 (evento 110140) — emite evento de contingencia quando SEFAZ esta offline
-- [ ] EPEC para NFCe mod65 (SP) — contingencia especifica para Sao Paulo via `RecepcaoEPEC`
+- [x] EPEC para NFe mod55 (evento 110140) — `core.eventos.epec()`, no Ambiente Nacional
+- [x] EPEC para NFCe mod65 (SP) — mesmo metodo, roteado para o `RecepcaoEPEC` de SP
 - [ ] Consulta Recibo de Lote (`NFeRetAutorizacao4`) — resultado de lote assincrono (`indSinc=0`)
 
 **Criterio de conclusao:** Sistema capaz de emitir NFe/NFC-e em contingencia quando SEFAZ esta fora.
@@ -306,7 +306,7 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 
 - [ ] Gerenciamento de CSC (`CscNFCe`) — consultar (op=1), solicitar novo (op=2) e revogar (op=3) CSC de NFC-e
 - [ ] Consulta Cadastro (`NfeConsultaCadastro`) — dados de registro fiscal por CNPJ, IE ou CPF
-- [ ] Cancelamento por Substituicao (evento 110112) — cancela NFC-e referenciando a nova que substitui
+- [x] Cancelamento por Substituicao (evento 110112) — cancela NFC-e referenciando a nova que substitui
 - [ ] Manifestacao em Lote — ate 20 eventos de manifestacao em um unico envio SOAP
 - [ ] Tabela cStat completa — codigos de retorno SEFAZ (100-999) com descricao e tipo (sucesso/erro) *(no core, compartilhado)*
 - [ ] Validacao de NFe recebida — verifica assinatura XML + consulta protocolo para detectar adulteracao
@@ -321,12 +321,12 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 
 **Objetivo:** Implementar eventos adicionais do ciclo de vida da NFe.
 
-- [ ] Comprovante de Entrega (evento 110130) — registra entrega com hash de imagem, GPS, dados do recebedor
-- [ ] Cancelamento de Comprovante de Entrega (evento 110131)
-- [ ] Insucesso de Entrega (evento 110192) — registra tentativa fracassada de entrega
-- [ ] Cancelamento de Insucesso de Entrega (evento 110193)
-- [ ] Ator Interessado (evento 110150) — autoriza transportador a acessar XML
-- [ ] Conciliacao Financeira (eventos 110750/110751) — registra/cancela conciliacao de pagamentos (NT 2024.002)
+- [x] Comprovante de Entrega (evento 110130) — registra entrega com hash de imagem, GPS, dados do recebedor
+- [x] Cancelamento de Comprovante de Entrega (evento 110131)
+- [x] Insucesso de Entrega (evento 110192) — registra tentativa fracassada de entrega
+- [x] Cancelamento de Insucesso de Entrega (evento 110193)
+- [x] Ator Interessado (evento 110150) — autoriza transportador a acessar XML
+- [x] Conciliacao Financeira (eventos 110750/110751) — registra/cancela conciliacao de pagamentos (NT 2024.002)
 
 **Criterio de conclusao:** Eventos avancados funcionando em homologacao.
 
@@ -338,22 +338,28 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 
 **Objetivo:** Adequacao a novas normas tecnicas da SEFAZ.
 
-- [ ] QR Code v3 (NT 2025.001) — formato simplificado que dispensa CSC para emissao online
+- [x] QR Code v3 (NT 2025.001) — online sem CSC e contingencia com assinatura RSA-SHA1
 - [x] Grupo IBS/CBS na emissao (item gIBSCBS + total IBSCBSTot) — tributacao integral CST 000, valores por aliquota configuravel
 - [x] Regimes especiais no item IBS/CBS (diferimento gDif, reducao gRed, monofasico, credito presumido)
-- [ ] Eventos IBS/CBS (NT 2026.011) — pagamento integral, isencao ZFM, apropiacao de credito presumido (XSDs do PL_010i ja em `schemas/`)
+- [x] Eventos IBS/CBS (NT 2025.002 / 2026.011) — os 29 eventos de empresa em `core.eventos.*`
+      (SVRS; 211122 no Ambiente Nacional). Os de autoria do Fisco (412xxx) ficam de fora.
+- [ ] Leiaute NT 2026.011 nos eventos que ja tinham XSD (112110, 112130, 112150, 211110,
+      211124, 211128, 211130, 211140, 211150, 212120: testes 08/03/2027, producao 05/04/2027)
+      — aguardando os XSDs novos; hoje a lib segue os XSDs do PL_010i
 - [x] Schemas PL_010i v1.02 (07/12/2026) em `schemas/`
 - [x] Monofasia IBS/CBS no leiaute da NT 2025.002 v1.50 (ad rem / ad valorem, gpBioDiferenca)
 - [x] gTransfCred com competApur e IS com adRemIS (NT 2025.002 v1.60)
 - [x] Contribuinte exclusivo do IBS/CBS sem IE, autorizado na SVRS (NT 2026.007)
 - [x] DANFE com IBS/CBS/IS (NT 2026.010 v1.10)
-- [ ] Valor liquido: vUnComLiq, vProdLiq, vProdLiqTot (NT 2026.008, producao 14/12/2026)
-- [ ] Simples Nacional no IBS/CBS: tpRegimeIBSCBS, cAtivSN, gTribSN (NT 2026.005, producao 14/12/2026)
-- [ ] Vinculacao com a transacao de pagamento: gPgtoVinc, infPAA (NT 2026.006, producao 14/12/2026)
-- [ ] Campos novos da NT 2025.002 v1.60 (identProd, gPagAntecipado, gRedBC, gIdentificacaoAdicional, ...)
-- [ ] finNFe 5 (nota de credito) e 6 (nota de debito)
-- [ ] ECONF — Conciliacao Financeira (110750/110751), o evento pelo qual a liquidacao
-      e amarrada a nota no split payment (XSDs ja no pacote; falta implementar)
+- [x] Valor liquido: vUnComLiq, vProdLiq, vProdLiqTot e ICMSPrevistoPagtoAntecip (NT 2026.008)
+- [x] Simples Nacional no IBS/CBS: tpRegimeIBSCBS, cAtivSN, gTribSN (NT 2026.005)
+- [x] Vinculacao com a transacao de pagamento: gPgtoVinc (NT 2026.006)
+- [x] Evento 110300 (vinculacao de pagamento) e 110001 (cancelamento de evento)
+- [x] Campos novos da NT 2025.002 v1.60 — builder cobre 100% dos caminhos do PL_010i
+- [x] Emitente pessoa fisica (CPF)
+- [x] Schemas zod cobrindo todos os campos das entidades
+- [x] finNFe 5 (nota de credito) e 6 (nota de debito)
+- [x] ECONF — Conciliacao Financeira (110750/110751): NF-e na SVRS, NFC-e na UF
 - [ ] Protocolacao de Eventos — gerar `procEventoNFe` e `procInutNFe` (juntar XML com retorno SEFAZ)
 
 **Criterio de conclusao:** Lib compativel com as NTs mais recentes.

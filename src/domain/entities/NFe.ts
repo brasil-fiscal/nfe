@@ -91,7 +91,8 @@ export type NFeIdentificacao = {
   readonly naturezaOperacao: string;
   readonly tipoOperacao: 0 | 1;
   readonly destinoOperacao: 1 | 2 | 3;
-  readonly finalidade: 1 | 2 | 3 | 4;
+  /** finNFe — 1 normal, 2 complementar, 3 ajuste, 4 devolução, 5 nota de crédito, 6 nota de débito (RTC). */
+  readonly finalidade: 1 | 2 | 3 | 4 | 5 | 6;
   readonly consumidorFinal: 0 | 1;
   readonly presencaComprador: 0 | 1 | 2 | 3 | 4 | 5 | 9;
   readonly uf: string;
@@ -118,6 +119,11 @@ export type NFeIdentificacao = {
   /** indIntermed — 0 operacao sem intermediador, 1 operacao via intermediador. */
   readonly indicadorIntermediador?: 0 | 1;
   /**
+   * cIndOp — código indicador do local da operação (6 dígitos, NT 2025.002). Obrigatório
+   * em leilão judicial/licitação (010104) e em irregularidade constatada (010105).
+   */
+  readonly codigoIndicadorOperacao?: string;
+  /**
    * dhCont + xJust — data/hora de entrada em contingencia e a justificativa.
    * Obrigatorios quando `tipoEmissao` indica contingencia (2, 4, 5, 6, 7 ou 9).
    */
@@ -125,8 +131,9 @@ export type NFeIdentificacao = {
   readonly justificativaContingencia?: string;
   readonly notasReferenciadas?: readonly NotaReferenciada[];
   /**
-   * gPagAntecipado — chaves das NFe de antecipacao de pagamento que esta nota
-   * liquida. Ate 99.
+   * gPagAntecipado do `ide` (grupo BC) — chaves das NFe de antecipacao de pagamento.
+   * @deprecated A NT 2025.002 v1.60 moveu o grupo para o item (grupo VD); use
+   * `produtos[].pagamentosAntecipados`. A regra BC01-10 rejeita o grupo BC a partir de 26/04/2027.
    */
   readonly pagamentosAntecipados?: readonly string[];
 };
@@ -136,12 +143,46 @@ export type NFeIdentificacao = {
  * reducao das aliquotas de IBS/CBS.
  */
 export type CompraGovernamentalProps = {
-  /** tpEnteGov — 1 Uniao, 2 Estados/DF, 3 Municipios. */
-  readonly tipoEnte: 1 | 2 | 3;
+  /** tpEnteGov — 1 União, 2 Estado, 3 Distrito Federal, 4 Município, 5 Consórcio Público, 6 Comitê Gestor do IBS. */
+  readonly tipoEnte: 1 | 2 | 3 | 4 | 5 | 6;
   /** pRedutor — percentual do redutor aplicado. */
   readonly percentualRedutor: number;
   /** tpOperGov — tipo da operacao governamental. */
   readonly tipoOperacao: number;
+  /** refDFeAnt — chaves dos documentos fiscais anteriores (até 99, NT 2025.002 v1.60). */
+  readonly documentosAnteriores?: readonly string[];
+};
+
+/**
+ * infPAA — Provedor de Assinatura e Autorização. Informe `chavePrivadaEmitente`
+ * (PEM) para o builder assinar o Id gerado; ou a assinatura pronta, quando o Id já
+ * é conhecido (ex.: `assinaturaPAA()` sobre um XML montado por fora).
+ */
+export type ProvedorAssinaturaProps = {
+  /** CNPJPAA */
+  readonly cnpj: string;
+  /** Chave privada RSA do emitente (PEM): o builder assina "NFe" + chave com RSA-SHA1. */
+  readonly chavePrivadaEmitente?: string;
+  /** PAASignature/SignatureValue (base64). */
+  readonly assinatura?: string;
+  /** PAASignature/RSAKeyValue/Modulus (base64). */
+  readonly modulo?: string;
+  /** PAASignature/RSAKeyValue/Exponent (base64). */
+  readonly expoente?: string;
+};
+
+/** gPgto — uma transação de pagamento vinculada (NT 2026.006). */
+export type VinculacaoPagamentoProps = {
+  /** nPag — numerador único (1 a 990). Default: posição na lista. */
+  readonly numero?: number;
+  /** idTransacao — identificador da transação no meio de pagamento (2 a 35 caracteres). */
+  readonly idTransacao: string;
+  /** tpMeioPgto — código da Tabela Nacional de Meios de Pagamento (2 dígitos). */
+  readonly meioPagamento: string;
+  /** CNPJReceb — CNPJ de quem recebe o pagamento do adquirente. */
+  readonly cnpjRecebedor: string;
+  /** CNPJBasePSP — CNPJ base (8) da instituição de pagamento do recebedor. */
+  readonly cnpjBasePsp: string;
 };
 
 export type NFeProps = {
@@ -164,6 +205,13 @@ export type NFeProps = {
   readonly entrega?: LocalProps;
   /** Intermediador da operacao (marketplace). Exige `indicadorIntermediador` = 1. */
   readonly intermediador?: IntermediadorProps;
+  /**
+   * gPgtoVinc — transações de pagamento iniciadas antes da emissão (boleto, Pix
+   * dinâmico) vinculadas à NF-e para o split payment (NT 2026.006). Até 99.
+   */
+  readonly vinculacaoPagamentos?: readonly VinculacaoPagamentoProps[];
+  /** infPAA — NF-e gerada por Provedor de Assinatura e Autorização. */
+  readonly provedorAssinatura?: ProvedorAssinaturaProps;
   readonly exportacao?: ExportacaoProps;
   readonly compra?: CompraProps;
   readonly cana?: CanaProps;

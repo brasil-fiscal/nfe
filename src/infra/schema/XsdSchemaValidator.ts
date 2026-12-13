@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   SchemaValidator,
@@ -99,8 +100,43 @@ export class XsdSchemaValidator implements SchemaValidator {
    * @param document Sobrescreve o documento padrao do validador.
    */
   validate(xml: string, document?: SchemaDocument): ValidationResult {
-    const schemaPath = this.schemaPathFor(document ?? this.document);
+    return this.validateAgainst(xml, this.schemaPathFor(document ?? this.document));
+  }
 
+  /**
+   * Valida um evento (`<evento>` ou `<envEvento>`) em duas partes: a geral, contra
+   * o `envEvento_v1.00.xsd`, e o `detEvento`, contra o `eTTTTTT_v1.00.xsd` do tipo
+   * de evento (EPEC usa a variante NF-e ou NFC-e pelo modelo da chave). Sem o XSD
+   * específico no pacote (eventos de NT ainda sem schema), só a parte geral é
+   * validada e `detEventoSemSchema` vem `true`.
+   */
+  validateEvento(xml: string): ValidationResult & { readonly detEventoSemSchema: boolean } {
+    const ns = 'http://www.portalfiscal.inf.br/nfe';
+    const evento = xml.replace(/<\?xml[^?]*\?>\s*/g, '');
+    const env = evento.includes('<envEvento')
+      ? evento
+      : `<envEvento versao="1.00" xmlns="${ns}"><idLote>1</idLote>${evento}</envEvento>`;
+    const geral = this.validate(env, 'evento');
+
+    const tp = /<tpEvento>(\d{6})<\/tpEvento>/.exec(evento)?.[1];
+    const modelo = /<chNFe>\d{20}(\d{2})/.exec(evento)?.[1];
+    const det = /<detEvento\b[\s\S]*?<\/detEvento>/.exec(evento)?.[0];
+    const arquivo =
+      tp === '110140' ? `e110140${modelo === '65' ? 'NFCe' : 'NFe'}_v1.00.xsd` : `e${tp}_v1.00.xsd`;
+    const schema = resolve(this.schemasDir, arquivo);
+    if (!tp || !det || !existsSync(schema)) {
+      return { ...geral, detEventoSemSchema: true };
+    }
+
+    const especifico = this.validateAgainst(
+      det.replace(/^<detEvento\b(?![^>]*xmlns=)/, `<detEvento xmlns="${ns}"`),
+      schema
+    );
+    const errors = [...geral.errors, ...especifico.errors];
+    return { valid: geral.valid && especifico.valid, errors, detEventoSemSchema: false };
+  }
+
+  private validateAgainst(xml: string, schemaPath: string): ValidationResult {
     try {
       execFileSync(
         'xmllint',

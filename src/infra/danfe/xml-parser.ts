@@ -273,7 +273,7 @@ export function parseNFeXml(xml: string): DanfeData {
     emitente: {
       nome: xmlTag(emit, 'xNome') ?? '',
       fantasia: xmlTag(emit, 'xFant') ?? undefined,
-      cnpj: xmlTag(emit, 'CNPJ') ?? '',
+      cnpj: xmlTag(emit, 'CNPJ') ?? xmlTag(emit, 'CPF') ?? '',
       ie: xmlTag(emit, 'IE') ?? '',
       im: xmlTag(emit, 'IM') ?? undefined,
       ieSt: undefined,

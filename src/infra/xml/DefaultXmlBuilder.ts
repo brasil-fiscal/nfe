@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { XmlBuilder } from '@nfe/contracts/XmlBuilder';
+import { assinaturaPAA } from '@nfe/shared/helpers/paa';
 import { validarRegrasIbsCbsExclusivo } from '@nfe/domain/rules/contribuinte-exclusivo-ibscbs';
 import { NFeError } from '@nfe/shared/errors/NFeError';
 import {
@@ -40,13 +41,83 @@ import {
   buildProdutoEspecifico,
   buildImpostoDevolvido,
   buildObservacaoItem,
-  buildDFeReferenciado
+  buildDFeReferenciado,
+  buildPagAntecipadoItem
 } from './builders/produto-groups';
 import { buildImpostos } from './builders/imposto-groups';
 import { buildTotais } from './builders/total-groups';
 
 const NFE_VERSION = '4.00';
 const NFE_NAMESPACE = 'http://www.portalfiscal.inf.br/nfe';
+
+/** vUnComLiq + vProdLiq (NT 2026.008): sequência opcional, os dois juntos. */
+function valorLiquido(prod: ProdutoProps): string {
+  if (prod.valorUnitarioLiquido === undefined) {
+    if (prod.valorTotalLiquido !== undefined) {
+      throw new NFeError(`Produto ${prod.codigo}: informe valorUnitarioLiquido junto com valorTotalLiquido (vUnComLiq/vProdLiq)`);
+    }
+    return '';
+  }
+  const total = prod.valorTotalLiquido ?? Math.round(prod.valorUnitarioLiquido * prod.quantidade * 100) / 100;
+  return tag('vUnComLiq', formatNumber(prod.valorUnitarioLiquido, 10)) + tag('vProdLiq', formatNumber(total, 2));
+}
+
+/** gPgtoVinc — vinculação com a transação de pagamento (NT 2026.006). */
+function buildVinculacaoPagamentos(nfe: NFeProps): string {
+  const lista = nfe.vinculacaoPagamentos;
+  if (!lista || lista.length === 0) return '';
+  if (lista.length > 99) throw new NFeError('vinculacaoPagamentos: no máximo 99 pagamentos (gPgto)');
+  const escapar = (v: string): string =>
+    v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return tagGroup(
+    'gPgtoVinc',
+    lista
+      .map((p, i) =>
+        tagGroup(
+          'gPgto',
+          tag('tpMeioPgto', p.meioPagamento) +
+            tag('CNPJReceb', p.cnpjRecebedor.toUpperCase().replace(/[^0-9A-Z]/g, '')) +
+            tag('CNPJBasePSP', p.cnpjBasePsp.toUpperCase().replace(/[^0-9A-Z]/g, '')),
+          `nPag="${p.numero ?? i + 1}" idTransacao="${escapar(p.idTransacao)}"`
+        )
+      )
+      .join('')
+  );
+}
+
+/** gIdentificacaoAdicional (NT 2025.002 v1.60): CPFAdicional ou CNPJAdicional. */
+function identificacaoAdicional(id?: { readonly cpf?: string; readonly cnpj?: string }): string {
+  if (!id) return '';
+  if (Boolean(id.cpf) === Boolean(id.cnpj)) {
+    throw new NFeError('identificacaoAdicional: informe cpf ou cnpj, só um dos dois');
+  }
+  return tagGroup(
+    'gIdentificacaoAdicional',
+    id.cpf
+      ? tag('CPFAdicional', id.cpf.replace(/\D/g, ''))
+      : tag('CNPJAdicional', (id.cnpj ?? '').toUpperCase().replace(/[^0-9A-Z]/g, ''))
+  );
+}
+
+/** infPAA — Provedor de Assinatura e Autorização: assina o Id com a chave do emitente, se dada. */
+function buildProvedorAssinatura(paa: NFeProps['provedorAssinatura'], idNFe: string): string {
+  if (!paa) return '';
+  const a = paa.chavePrivadaEmitente
+    ? assinaturaPAA(idNFe, paa.chavePrivadaEmitente)
+    : { assinatura: paa.assinatura, modulo: paa.modulo, expoente: paa.expoente };
+  if (!a.assinatura || !a.modulo || !a.expoente) {
+    throw new NFeError('provedorAssinatura: informe chavePrivadaEmitente ou assinatura, modulo e expoente');
+  }
+  return tagGroup(
+    'infPAA',
+    tag('CNPJPAA', paa.cnpj) +
+      tagGroup(
+        'PAASignature',
+        tag('SignatureValue', a.assinatura) +
+          tagGroup('RSAKeyValue', tag('Modulus', a.modulo) + tag('Exponent', a.expoente))
+      )
+  );
+}
 
 export class DefaultXmlBuilder implements XmlBuilder {
   build(nfe: NFeProps): string {
@@ -64,7 +135,8 @@ export class DefaultXmlBuilder implements XmlBuilder {
     const chaveAcesso = generateAccessKey({
       uf: cUF,
       dataEmissao,
-      cnpj: nfe.emitente.cnpj,
+      // CPF ocupa as 14 posições do documento com zeros à esquerda.
+      cnpj: (nfe.emitente.cnpj ?? nfe.emitente.cpf ?? '').padStart(14, '0'),
       modelo,
       serie: nfe.identificacao.serie,
       numero: nfe.identificacao.numero,
@@ -109,6 +181,7 @@ export class DefaultXmlBuilder implements XmlBuilder {
       cobr +
       pag +
       buildIntermediador(nfe.intermediador) +
+      buildVinculacaoPagamentos(nfe) +
       infAdic +
       buildExportacao(nfe.exportacao) +
       buildCompra(nfe.compra) +
@@ -116,6 +189,7 @@ export class DefaultXmlBuilder implements XmlBuilder {
       infRespTec +
       (nfe.solicitacaoNFF ? tagGroup('infSolicNFF', tag('xSolic', nfe.solicitacaoNFF)) : '') +
       buildAgropecuario(nfe.agropecuario) +
+      buildProvedorAssinatura(nfe.provedorAssinatura, `NFe${chaveAcesso}`) +
       '</infNFe>';
 
     return (
@@ -167,6 +241,7 @@ export class DefaultXmlBuilder implements XmlBuilder {
         tag('indFinal', String(id.consumidorFinal)) +
         tag('indPres', String(id.presencaComprador)) +
         tag('indIntermed', String(id.indicadorIntermediador ?? 0)) +
+        tag('cIndOp', id.codigoIndicadorOperacao) +
         tag('procEmi', '0') +
         tag('verProc', 'brasil-fiscal-nfe') +
         this.buildContingencia(id) +
@@ -199,7 +274,8 @@ export class DefaultXmlBuilder implements XmlBuilder {
       'gCompraGov',
       tag('tpEnteGov', String(compra.tipoEnte)) +
         tag('pRedutor', formatNumber(compra.percentualRedutor, 4)) +
-        tag('tpOperGov', String(compra.tipoOperacao))
+        tag('tpOperGov', String(compra.tipoOperacao)) +
+        (compra.documentosAnteriores ?? []).map((c) => tag('refDFeAnt', c)).join('')
     );
   }
 
@@ -331,7 +407,7 @@ export class DefaultXmlBuilder implements XmlBuilder {
 
     return tagGroup(
       'emit',
-      tag('CNPJ', emit.cnpj) +
+      (emit.cnpj ? tag('CNPJ', emit.cnpj) : tag('CPF', emit.cpf)) +
         tag('xNome', emit.razaoSocial) +
         tag('xFant', emit.nomeFantasia) +
         endereco +
@@ -339,7 +415,13 @@ export class DefaultXmlBuilder implements XmlBuilder {
         tag('IEST', emit.inscricaoEstadualST) +
         tag('IM', emit.inscricaoMunicipal) +
         tag('CNAE', emit.cnae) +
-        tag('CRT', String(emit.regimeTributario))
+        tag('CRT', String(emit.regimeTributario)) +
+        tag('tpRegimeIBSCBS', emit.regimeIbsCbs !== undefined ? String(emit.regimeIbsCbs) : undefined) +
+        tag('ISUFEmit', emit.inscricaoSuframa) +
+        identificacaoAdicional(emit.identificacaoAdicional) +
+        (emit.contranotaProdutorRural !== undefined
+          ? tagGroup('gContranotaPR', tag('cIndOpCN', String(emit.contranotaProdutorRural)))
+          : '')
     );
   }
 
@@ -367,7 +449,9 @@ export class DefaultXmlBuilder implements XmlBuilder {
         tag('IE', dest.inscricaoEstadual) +
         tag('ISUF', dest.inscricaoSuframa) +
         tag('IM', dest.inscricaoMunicipal) +
-        tag('email', dest.email)
+        tag('email', dest.email) +
+        tag('cCIBObra', dest.cibObra) +
+        identificacaoAdicional(dest.identificacaoAdicional)
     );
   }
 
@@ -408,11 +492,13 @@ export class DefaultXmlBuilder implements XmlBuilder {
         buildCreditosPresumidos(prod.creditosPresumidos) +
         tag('tpCredPresIBSZFM', prod.tipoCreditoPresumidoIbsZfm) +
         tag('EXTIPI', prod.extipi) +
+        tag('nDPI', prod.numeroDPI) +
         tag('CFOP', prod.cfop) +
         tag('uCom', prod.unidade) +
         tag('qCom', formatNumber(prod.quantidade, 4)) +
         tag('vUnCom', formatNumber(prod.valorUnitario, 10)) +
         tag('vProd', formatNumber(prod.valorTotal, 2)) +
+        valorLiquido(prod) +
         tag('cEANTrib', prod.eanTributavel || 'SEM GTIN') +
         tag('cBarraTrib', prod.codigoBarrasTributavel) +
         tag('uTrib', prod.unidade) +
@@ -423,7 +509,11 @@ export class DefaultXmlBuilder implements XmlBuilder {
         tag('vDesc', prod.valorDesconto ? formatNumber(prod.valorDesconto, 2) : undefined) +
         tag('vOutro', prod.outrasDespesas ? formatNumber(prod.outrasDespesas, 2) : undefined) +
         tag('indTot', '1') +
-        tag('indBemMovelUsado', prod.bemMovelUsado ? '1' : undefined) +
+        tag(
+          'indBemMovelUsado',
+          prod.bemMovelUsado === true ? '1' : prod.bemMovelUsado ? String(prod.bemMovelUsado) : undefined
+        ) +
+        tag('cAtivSN', prod.atividadeSimplesNacional) +
         buildDeclaracoesImportacao(prod.declaracoesImportacao) +
         buildDetalhesExportacao(prod.detalhesExportacao) +
         tag('xPed', prod.pedido) +
@@ -458,7 +548,8 @@ export class DefaultXmlBuilder implements XmlBuilder {
         tag('infAdProd', prod.informacoesAdicionais) +
         buildObservacaoItem(prod.observacaoItem) +
         tag('vItem', prod.valorItem !== undefined ? formatNumber(prod.valorItem, 2) : undefined) +
-        buildDFeReferenciado(prod.dfeReferenciado),
+        buildDFeReferenciado(prod.dfeReferenciado) +
+        buildPagAntecipadoItem(prod.pagamentosAntecipados),
       `nItem="${nItem}"`
     );
   }

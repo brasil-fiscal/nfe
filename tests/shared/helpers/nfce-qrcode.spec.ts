@@ -60,16 +60,16 @@ describe('nfce-qrcode', () => {
       digVal: 'aW1hZ2VtIGRlIHRlc3Rl'
     };
 
-    it('deve ter 8 campos: chNFe|2|tpAmb|dhEmiHex|vNF|digValHex|cIdToken|cHashQRCode', () => {
+    it('deve ter 8 campos: chNFe|2|tpAmb|dia|vNF|digValHex|cIdToken|cHashQRCode', () => {
       const url = buildNFCeQRCodeUrl(params);
       const parts = url.split('?p=')[1].split('|');
       assert.strictEqual(parts.length, 8);
     });
 
-    it('deve conter dhEmi em hex', () => {
+    it('4º parâmetro é o dia da emissão com 2 dígitos (não o dhEmi em hex)', () => {
       const url = buildNFCeQRCodeUrl(params);
       const parts = url.split('?p=')[1].split('|');
-      assert.ok(/^[0-9a-fA-F]+$/.test(parts[3]));
+      assert.strictEqual(parts[3], '28');
     });
 
     it('deve conter cHashQRCode como ultimo campo', () => {

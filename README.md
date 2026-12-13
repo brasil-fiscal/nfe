@@ -257,6 +257,60 @@ await nfe.manifestar.desconhecer({ ...input, justificativa: 'Nao reconheco esta 
 await nfe.manifestar.naoRealizada({ ...input, justificativa: 'Mercadoria devolvida' });
 ```
 
+### Outros eventos (`core.eventos`)
+
+Todo evento leva `chaveAcesso` e `autor` (CNPJ ou CPF do certificado); opcionais:
+`sequencia` (nSeqEvento, default 1), `ufAutor` (default: a UF do core), `versaoAplicativo`
+e `dataHora`. A lib escolhe o destino e o `cOrgao`: SVRS (92) para os eventos da Reforma
+Tributaria, Ambiente Nacional (91) para entrega, insucesso, ator interessado, EPEC da NF-e e
+o 211122, e a autorizadora da UF para os demais. O retorno traz o `<evento>` assinado em `xml`.
+
+```typescript
+const base = { chaveAcesso: '5126...', autor: '12345678000195' };
+
+// Reforma Tributaria (NT 2025.002 / 2026.011 / 2026.006)
+await nfe.eventos.pagamentoIntegral(base);                                  // 112110
+await nfe.eventos.previsaoEntrega({ ...base, dataPrevista: '2027-02-10' }); // 112150
+await nfe.eventos.creditoCombustivel({                                      // 211140
+  ...base,
+  itens: [{ item: 1, valorIbs: 1.2, valorCbs: 8.8, quantidade: 100, unidade: 'L' }]
+});
+await nfe.eventos.aceiteDebitoNotaCredito({ ...base, aceito: true });        // 211128
+await nfe.eventos.vinculacaoPagamento({                                     // 110300
+  ...base, protocolo: '151260000000001', idTransacao: 'PIX123',
+  meioPagamento: '17', cnpjRecebedor: '12345678000195', cnpjBasePsp: '00000000'
+});
+await nfe.eventos.cancelamentoEvento({                                      // 110001
+  ...base, tpEventoCancelado: '211130', sequenciaCancelada: 1, protocoloEvento: '1512600...'
+});
+
+// Operacao
+await nfe.eventos.comprovanteEntrega({                                      // 110130
+  ...base, dataEntrega: new Date(), documentoRecebedor: '52998224725',
+  nomeRecebedor: 'Fulano', imagem: fotoDoCanhoto, local: { latitude: -15.6, longitude: -56.1 }
+});
+await nfe.eventos.epec({ ...base, dataEmissao, tipoOperacao: 1, ieEmitente, destinatario,
+  valorTotal, valorIcms });                                                 // 110140
+await nfe.eventos.conciliacaoFinanceira({ ...base, pagamentos });           // 110750
+await nfe.eventos.cancelamentoSubstituicao({ ...base, protocolo, justificativa,
+  chaveSubstituta });                                                       // 110112 (NFC-e)
+
+// Qualquer outro, montando o detEvento a mao
+await nfe.eventos.enviar({ ...base, montar: (ctx) => ({ tpEvento, descEvento, destino: 'SVRS', corpo }) });
+```
+
+Lista completa: `pagamentoIntegral`, `importacaoZfmNaoConvertida`, `bemNaoInternalizado`,
+`perecimentoFornecedor`, `fornecimentoNaoRealizado`, `previsaoEntrega`, `pagamentoAntecipado`,
+`apropriacaoCreditoPresumido`, `estornoCreditoPresumidoNota`, `estornoCreditoPresumidoEvento`,
+`creditoCbsDevolucao`, `perecimentoAdquirente`, `aceiteDebitoNotaCredito`, `aceiteCreditoNotaDebito`,
+`imobilizacao`, `creditoCombustivel`, `estornoCreditoCombustivel`, `creditoAtividade`,
+`estornoCreditoAtividade`, `estornoCreditoAtividadeAutomatico`, `ibsEntradaAreaIncentivada`,
+`participacaoConsorcio`, `estornoCreditoGenerico`, `transferenciaCredito`, `cancelamentoEvento`,
+`vinculacaoPagamento`, `cancelamentoSubstituicao`, `comprovanteEntrega`,
+`cancelamentoComprovanteEntrega`, `insucessoEntrega`, `cancelamentoInsucessoEntrega`, `epec`,
+`atorInteressado`, `conciliacaoFinanceira`, `cancelamentoConciliacaoFinanceira`,
+`pedidoProrrogacao` e `cancelamentoProrrogacao`.
+
 ### Gerar DANFE (PDF)
 
 ```typescript
@@ -456,6 +510,60 @@ monofasia: {
 Os campos antigos (`padrao`, `retencao`, `retidoAnteriormente`) continuam aceitos e
 viram ad rem para IBS e CBS. `diferimento` (gMonoDif) saiu do leiaute e gera erro.
 
+### Valor liquido, Simples Nacional e vinculacao do pagamento
+
+Campos das NTs 2026.008, 2026.005 e 2026.006 (producao em 14/12/2026), todos opcionais:
+
+```typescript
+emitente: { ..., regimeTributario: 1, regimeIbsCbs: 1 },           // tpRegimeIBSCBS
+produtos: [{
+  ...,
+  valorUnitarioLiquido: 45.5,           // vUnComLiq; vProdLiq = unitario x quantidade
+  valorTotalLiquido: 91,                // vProdLiq (opcional)
+  atividadeSimplesNacional: '01',       // cAtivSN
+  ibsCbs: {
+    cst: '000', cClassTrib: '000001',
+    simplesNacional: {                  // gTribSN (total somado em IBSCBSTot/gTribSN)
+      ibs: { aliquota: 0.5, valor: 0.5 },
+      cbs: { aliquota: 1.2, valor: 1.2 }
+    }
+  }
+}],
+vinculacaoPagamentos: [                 // gPgtoVinc (split payment, ate 99)
+  { idTransacao: 'BOLETO-0001', meioPagamento: '15',
+    cnpjRecebedor: '11222333000181', cnpjBasePsp: '00000000' }
+]
+```
+
+`vProdLiqTot` sai no total quando algum item tem valor liquido. Em nota de pagamento
+antecipado (`tipoNotaDebito: '06'` ou `tpOperGov` 4), `icmsPrevistoPagamentoAntecipado`
+gera o grupo `ICMSPrevistoPagtoAntecip` no lugar do `icms`.
+
+### QR Code v3 da NFC-e (NT 2025.001)
+
+Sem `cIdToken`/`csc` a NFC-e sai com o QR Code **v3**, que dispensa o CSC
+(`?p=chave|3|tpAmb`). Em contingencia (`tipoEmissao: 9`) a URL leva dia da emissao,
+vNF, destinatario e a assinatura RSA-SHA1 feita com o proprio certificado. Com CSC
+configurado o padrao continua v2; `qrCodeVersao: 3` forca a v3. Emitente pessoa
+fisica (`emitente.cpf`) usa sempre a v3, como exige a SEFAZ.
+
+### Emitente pessoa fisica
+
+`emitente.cpf` no lugar de `emitente.cnpj` (ex.: produtor rural). A chave de acesso
+leva o CPF completado com zeros, e cancelamento/CC-e aceitam o CPF no campo `cnpj`.
+
+### Leiaute completo (PL_010i)
+
+O builder cobre todos os grupos do XSD PL_010i v1.02, incluindo nota de credito e
+debito (`finalidade` 5 e 6), `codigoIndicadorOperacao` (cIndOp), documentos anteriores
+na compra governamental, Suframa/identificacao adicional/contranota do emitente,
+CIB-Obras do destinatario, nDPI, `identificacaoProduto` (IMEI, RENAVAM...), venda de
+bens de capital (`bemMovelUsado` 2/3 com `reducaoBaseCalculo`), `pDevTrib`,
+`transicaoArt408`, `cbsAreaIncentivada`, `dataPerda`, `declaracaoPagamento`
+(constantes `DECLARACAO_PAGAMENTO_FORNECEDOR*`), varios `dfeReferenciado` com
+`tributoPerda`, pagamento antecipado por item e `provedorAssinatura` (infPAA, assinado
+pelo builder com `chavePrivadaEmitente`). O `nfeSchema` (zod) cobre todos os campos.
+
 ### Contribuinte exclusivo do IBS/CBS (sem IE)
 
 NT 2026.007: quem nao e contribuinte do ICMS (ex.: prestador de servicos vendendo
@@ -504,6 +612,7 @@ import { XsdSchemaValidator } from '@brasil-fiscal/nfe';
 
 const validator = new XsdSchemaValidator();
 
+validator.validateEvento(xmlEvento); // parte geral + detEvento contra o eTTTTTT_v1.00.xsd
 validator.validate(xmlEvento, 'cancelamento');
 validator.validate(xmlEvento, 'cartaCorrecao');
 validator.validate(xmlInut, 'inutilizacao');

@@ -6,8 +6,13 @@ export type {
   CancelaInput,
   CartaCorrecaoInput,
   InutilizaInput,
-  ManifestacaoInput
+  ManifestacaoInput,
+  Eventos,
+  EventoInput
 } from './core/NFeCore';
+export { EventoUseCase, resolverDestino } from './application/use-cases/EventoUseCase';
+export type { EventoBaseInput, EventoEnviado } from './application/use-cases/EventoUseCase';
+export * from './infra/sefaz/eventos';
 export type { NFeConfig, NFeEnvironment, TransmitResult, ConsultResult } from './core/types';
 
 // Domain entities
@@ -20,9 +25,11 @@ export type {
   ResponsavelTecnico,
   CompraGovernamentalProps,
   TotaisServicoProps,
-  RetencoesTributosProps
+  RetencoesTributosProps,
+  VinculacaoPagamentoProps,
+  ProvedorAssinaturaProps
 } from './domain/entities/NFe';
-export type { EmitenteProps } from './domain/entities/Emitente';
+export type { EmitenteProps, IdentificacaoAdicionalProps } from './domain/entities/Emitente';
 export type { DestinatarioProps } from './domain/entities/Destinatario';
 export type { EnderecoProps } from './domain/entities/Endereco';
 export type {
@@ -57,7 +64,8 @@ export type {
   EmbalagemProps,
   ImpostoDevolvidoProps,
   DFeReferenciadoProps,
-  ObservacaoItemProps
+  ObservacaoItemProps,
+  IdentificacaoProdutoProps
 } from './domain/entities/ProdutoDetalhes';
 export type {
   IBSCBSProps,
@@ -75,8 +83,20 @@ export type {
   EstornoCreditoProps,
   CreditoPresumidoEnteProps,
   CreditoPresumidoOperacaoProps,
-  CreditoPresumidoZfmProps
+  CreditoPresumidoZfmProps,
+  MonofasiaAdRemProps,
+  MonofasiaIbsAdValoremProps,
+  MonofasiaCbsAdValoremProps,
+  MonofasiaBiocombustivelProps,
+  TributacaoSimplesNacionalProps
 } from './domain/entities/IbsCbs';
+export {
+  DECLARACAO_PAGAMENTO_FORNECEDOR,
+  DECLARACAO_PAGAMENTO_FORNECEDOR_SEM_ACENTO
+} from './domain/entities/IbsCbs';
+export { assinaturaPAA } from './shared/helpers/paa';
+export type { AssinaturaPAA } from './shared/helpers/paa';
+export { validarRegrasIbsCbsExclusivo, validarPagamentoAntecipado } from './domain/rules/contribuinte-exclusivo-ibscbs';
 export type {
   LocalProps,
   AvulsaProps,

@@ -11,7 +11,8 @@ import {
   EmbalagemProps,
   ImpostoDevolvidoProps,
   DFeReferenciadoProps,
-  ObservacaoItemProps
+  ObservacaoItemProps,
+  IdentificacaoProdutoProps
 } from './ProdutoDetalhes';
 import { IBSCBSProps } from './IbsCbs';
 
@@ -319,7 +320,38 @@ export type ProdutoProps = {
    * indBemMovelUsado — marca o item como bem movel usado. O XSD so aceita o
    * valor '1', entao aqui e booleano: `true` emite a tag, `false` a omite.
    */
-  readonly bemMovelUsado?: boolean;
+  /**
+   * indBemMovelUsado: `true`/1 aquisição ou revenda de bem móvel usado (art. 171);
+   * 2 venda de bens de capital usados (art. 406); 3 revenda de bens de capital (art. 407).
+   */
+  readonly bemMovelUsado?: boolean | 1 | 2 | 3;
+  /** nDPI — Demonstrativo de Produto Internado (ZFM), formato AAAANNNNNNNNNND. */
+  readonly numeroDPI?: string;
+  /** identProd — identificação do produto (alternativa aos grupos de veículo, medicamento etc.). */
+  readonly identificacaoProduto?: IdentificacaoProdutoProps;
+  /**
+   * gPagAntecipado do item (grupo VD) — chaves das NF-e de antecipação de pagamento
+   * abatidas por este item. Até 99.
+   */
+  readonly pagamentosAntecipados?: readonly string[];
+  /**
+   * vUnComLiq — valor unitário líquido, sem tributos (NT 2026.008). Quando informado,
+   * sai junto o vProdLiq (`valorTotalLiquido`, ou unitário × quantidade).
+   */
+  readonly valorUnitarioLiquido?: number;
+  /** vProdLiq — valor líquido do item, sem tributos (NT 2026.008). */
+  readonly valorTotalLiquido?: number;
+  /**
+   * cAtivSN — atividade do Simples Nacional (NT 2026.005), para optante (CRT 1 ou 2)
+   * ou com opção pendente: 01, 02, 03, 04 ou 90.
+   */
+  readonly atividadeSimplesNacional?: '01' | '02' | '03' | '04' | '90';
+  /**
+   * vICMSPrevisto — ICMS que incidirá no fornecimento futuro (grupo
+   * ICMSPrevistoPagtoAntecip, NT 2026.008). Substitui o grupo `icms`; só em NF-e
+   * (modelo 55) de pagamento antecipado (tpNFDebito 06 ou tpOperGov 4).
+   */
+  readonly icmsPrevistoPagamentoAntecipado?: number;
   /** xPed — numero do pedido de compra. */
   readonly pedido?: string;
   /** nItemPed — item do pedido de compra. */
@@ -348,7 +380,8 @@ export type ProdutoProps = {
   readonly observacaoItem?: ObservacaoItemProps;
   /** vItem — valor do item, quando difere de vProd. */
   readonly valorItem?: number;
-  readonly dfeReferenciado?: DFeReferenciadoProps;
+  /** DFeReferenciado — um, ou vários (até 99) na nota de débito de perda em estoque. */
+  readonly dfeReferenciado?: DFeReferenciadoProps | readonly DFeReferenciadoProps[];
 };
 
 /**

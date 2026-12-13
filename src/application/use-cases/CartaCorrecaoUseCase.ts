@@ -85,8 +85,8 @@ export class CartaCorrecaoUseCase {
     if (!CHAVE_ACESSO.test(input.chaveAcesso)) {
       throw new NFeError('Chave de acesso invalida: deve ter 44 posicoes');
     }
-    if (!CNPJ_FORMATO.test(input.cnpj)) {
-      throw new NFeError('CNPJ invalido: deve ter 14 posicoes (12 letras maiusculas ou digitos + 2 DVs)');
+    if (!CNPJ_FORMATO.test(input.cnpj) && !/^\d{11}$/.test(input.cnpj)) {
+      throw new NFeError('CNPJ invalido: deve ter 14 posicoes (12 letras maiusculas ou digitos + 2 DVs), ou CPF com 11 digitos');
     }
     if (!input.correcao || input.correcao.length < 15) {
       throw new NFeError('Texto da correcao deve ter no minimo 15 caracteres');

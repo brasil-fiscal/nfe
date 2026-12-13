@@ -1,3 +1,22 @@
+import {
+  declaracaoImportacaoSchema,
+  detalheExportacaoSchema,
+  rastroSchema,
+  creditoPresumidoItemSchema,
+  veiculoNovoSchema,
+  medicamentoSchema,
+  armamentoSchema,
+  combustivelSchema,
+  produtoNFFSchema,
+  embalagemSchema,
+  observacaoItemSchema,
+  dfeReferenciadoSchema,
+  identificacaoProdutoSchema
+} from './produto-detalhes-schema';
+import {
+  DECLARACAO_PAGAMENTO_FORNECEDOR,
+  DECLARACAO_PAGAMENTO_FORNECEDOR_SEM_ACENTO
+} from '@nfe/domain/entities/IbsCbs';
 import { z } from 'zod/v4';
 
 export const icmsSchema = z.object({
@@ -150,6 +169,7 @@ const enteTributanteSchema = z.object({
     .object({ percentual: z.number().min(0).max(100), valor: z.number().min(0) })
     .optional(),
   tributoDevolvido: z.number().min(0).optional(),
+  percentualDevolucao: z.number().min(0).max(100).optional(),
   reducao: z
     .object({
       percentualReducao: z.number().min(0).max(100),
@@ -300,14 +320,39 @@ export const ibsCbsSchema = z.object({
     })
     .optional(),
   estornoCredito: z
-    .object({ valorIbs: z.number().min(0), valorCbs: z.number().min(0) })
+    .object({
+      valorIbs: z.number().min(0),
+      valorCbs: z.number().min(0),
+      dataPerda: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
+    })
+    .optional(),
+  reducaoBaseCalculo: z
+    .object({ valorIbs: z.number().min(0).optional(), valorCbs: z.number().min(0).optional() })
+    .optional(),
+  transicaoArt408: z.boolean().optional(),
+  cbsAreaIncentivada: z
+    .object({
+      tipo: z.literal(1).or(z.literal(2)),
+      processoSuframa: z.string().min(8).max(12).optional(),
+      aliquotaEfetivaRegular: z.number().min(0),
+      valorRegular: z.number().min(0)
+    })
+    .optional(),
+  simplesNacional: z
+    .object({
+      ibs: z.object({ aliquota: z.number().min(0), valor: z.number().min(0) }).optional(),
+      cbs: z.object({ aliquota: z.number().min(0), valor: z.number().min(0) })
+    })
     .optional(),
   creditoPresumido: z
     .object({
       baseCalculo: z.number().min(0),
       codigo: z.string().min(1).max(10),
       ibs: creditoPresumidoEnteSchema.optional(),
-      cbs: creditoPresumidoEnteSchema.optional()
+      cbs: creditoPresumidoEnteSchema.optional(),
+      declaracaoPagamento: z
+        .enum([DECLARACAO_PAGAMENTO_FORNECEDOR, DECLARACAO_PAGAMENTO_FORNECEDOR_SEM_ACENTO])
+        .optional()
     })
     .optional(),
   creditoPresumidoZfm: z
@@ -342,6 +387,10 @@ export const produtoSchema = z.object({
   ipi: ipiSchema.optional(),
   icmsUfDest: icmsUfDestSchema.optional(),
   ibsCbs: ibsCbsSchema.optional(),
+  valorUnitarioLiquido: z.number().min(0).optional(),
+  valorTotalLiquido: z.number().min(0).optional(),
+  atividadeSimplesNacional: z.enum(['01', '02', '03', '04', '90']).optional(),
+  icmsPrevistoPagamentoAntecipado: z.number().min(0).optional(),
   impostoSeletivo: z
     .object({
       cst: z.string().min(1).max(3),
@@ -392,5 +441,33 @@ export const produtoSchema = z.object({
     })
     .optional(),
   informacoesAdicionais: z.string().max(500).optional(),
+  observacaoItem: observacaoItemSchema.optional(),
+  dfeReferenciado: dfeReferenciadoSchema.or(z.array(dfeReferenciadoSchema).max(99)).optional(),
+  codigoBarras: z.string().min(3).max(30).optional(),
+  codigoBarrasTributavel: z.string().min(3).max(30).optional(),
+  nve: z.array(z.string().regex(/^[A-Z]{2}\d{4}$/)).max(8).optional(),
+  indicadorEscala: z.enum(['S', 'N']).optional(),
+  cnpjFabricante: z.string().length(14).optional(),
+  codigoBeneficioFiscal: z.string().min(8).max(10).optional(),
+  creditosPresumidos: z.array(creditoPresumidoItemSchema).max(4).optional(),
+  tipoCreditoPresumidoIbsZfm: z.enum(['0', '1', '2', '3', '4']).optional(),
+  extipi: z.string().regex(/^\d{2,3}$/).optional(),
+  bemMovelUsado: z.boolean().or(z.literal(1)).or(z.literal(2)).or(z.literal(3)).optional(),
+  numeroDPI: z.string().regex(/^20\d{13}$/).optional(),
+  identificacaoProduto: identificacaoProdutoSchema.optional(),
+  pagamentosAntecipados: z.array(z.string().length(44)).max(99).optional(),
+  pedido: z.string().min(1).max(15).optional(),
+  itemPedido: z.int().min(0).max(999999).optional(),
+  fci: z.string().length(36).optional(),
+  declaracoesImportacao: z.array(declaracaoImportacaoSchema).max(100).optional(),
+  detalhesExportacao: z.array(detalheExportacaoSchema).max(500).optional(),
+  rastros: z.array(rastroSchema).max(500).optional(),
+  produtoNFF: produtoNFFSchema.optional(),
+  embalagem: embalagemSchema.optional(),
+  veiculoNovo: veiculoNovoSchema.optional(),
+  medicamento: medicamentoSchema.optional(),
+  armamentos: z.array(armamentoSchema).max(500).optional(),
+  combustivel: combustivelSchema.optional(),
+  recopi: z.string().length(20).optional(),
   valorItem: z.number().min(0).optional()
 });

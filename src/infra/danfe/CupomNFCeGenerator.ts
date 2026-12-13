@@ -131,7 +131,8 @@ export class CupomNFCeGenerator {
 
     doc.font('Helvetica').fontSize(FS);
     const cnpjFormatado = this.fmtDoc(d.emitente.cnpj);
-    doc.text(`CNPJ: ${cnpjFormatado}`, M, y, { width: W, align: 'center' });
+    const rotulo = d.emitente.cnpj.length === 11 ? 'CPF' : 'CNPJ';
+    doc.text(`${rotulo}: ${cnpjFormatado}`, M, y, { width: W, align: 'center' });
     y += LHS;
 
     if (d.emitente.ie) {

@@ -649,6 +649,26 @@ describe('DefaultXmlBuilder — grupos de item', () => {
       assert.ok(xml.includes('<ISTot><vIS>10.00</vIS></ISTot>'));
     });
 
+    it('IS com alíquota específica sai como adRemIS (PL_010i)', () => {
+      const xml = validar(
+        nfeCom({
+          impostoSeletivo: {
+            cst: '000',
+            cClassTrib: '000001',
+            baseCalculo: 100,
+            aliquota: 10,
+            aliquotaEspecifica: 1.5,
+            unidadeTributavel: 'UN',
+            quantidadeTributavel: 2,
+            valor: 13
+          }
+        })
+      );
+
+      assert.ok(xml.includes('<pIS>10.0000</pIS><adRemIS>1.5000</adRemIS><uTrib>UN</uTrib>'));
+      assert.ok(!xml.includes('pISEspec'));
+    });
+
     it('deve emitir gCompraGov, tpNFDebito e refNFeSig', () => {
       const xml = validar(
         nfeCom(

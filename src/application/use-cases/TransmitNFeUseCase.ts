@@ -15,6 +15,7 @@ import {
   SOAP_ACTIONS
 } from '@nfe/infra/sefaz/soap';
 import { stripAccents } from '@nfe/infra/xml/xml-helper';
+import { semIeDoEmitente } from '@nfe/domain/rules/contribuinte-exclusivo-ibscbs';
 
 type TransmitDeps = {
   readonly xmlBuilder: XmlBuilder;
@@ -25,6 +26,8 @@ type TransmitDeps = {
   readonly uf: string;
   readonly cIdToken?: string;
   readonly csc?: string;
+  /** Força a SVRS (NT 2026.007); sem ele, vale a ausência da IE do emitente na NF-e. */
+  readonly contribuinteExclusivoIbsCbs?: boolean;
 };
 
 function toSefazEnv(env: NFeEnvironment): SefazEnvironment {
@@ -52,7 +55,8 @@ export class TransmitNFeUseCase {
 
     const sefazEnv = toSefazEnv(environment);
     const service = modelo === '65' ? 'NFCeAutorizacao' : 'NFeAutorizacao';
-    const url = getSefazUrl(uf, sefazEnv, service);
+    const exclusivo = this.deps.contribuinteExclusivoIbsCbs === true || semIeDoEmitente(nfe);
+    const url = getSefazUrl(uf, sefazEnv, service, exclusivo);
 
     // NFC-e: insere infNFeSupl ANTES do envio (apos Signature, antes de </NFe>)
     if (modelo === '65' && cIdToken && csc) {

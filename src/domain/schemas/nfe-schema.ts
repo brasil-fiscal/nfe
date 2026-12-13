@@ -1,4 +1,6 @@
 import { z } from 'zod/v4';
+import type { NFeProps } from '@nfe/domain/entities/NFe';
+import { validarRegrasIbsCbsExclusivo } from '@nfe/domain/rules/contribuinte-exclusivo-ibscbs';
 import { emitenteSchema } from './emitente-schema';
 import { destinatarioSchema } from './destinatario-schema';
 import { produtoSchema } from './produto-schema';
@@ -116,7 +118,8 @@ export const nfeIdentificacaoSchema = z.object({
   pagamentosAntecipados: z.array(z.string().length(44)).max(99).optional()
 });
 
-export const nfeSchema = z.object({
+export const nfeSchema = z
+  .object({
   identificacao: nfeIdentificacaoSchema,
   emitente: emitenteSchema,
   destinatario: destinatarioSchema.optional(),
@@ -140,6 +143,11 @@ export const nfeSchema = z.object({
   processosReferenciados: z.array(processoReferenciadoSchema).max(100).optional(),
   solicitacaoNFF: z.string().min(1).max(5000).optional(),
   agropecuario: agropecuarioSchema.optional()
-});
+  })
+  .superRefine((nfe, ctx) => {
+    for (const message of validarRegrasIbsCbsExclusivo(nfe as unknown as NFeProps)) {
+      ctx.addIssue({ code: 'custom', message });
+    }
+  });
 
 export type NFeInput = z.infer<typeof nfeSchema>;

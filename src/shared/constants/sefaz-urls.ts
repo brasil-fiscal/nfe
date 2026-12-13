@@ -448,9 +448,12 @@ const IBGE_TO_UF: Record<string, string> = {
 export function getSefazUrl(
   uf: string,
   environment: SefazEnvironment,
-  service: SefazService
+  service: SefazService,
+  contribuinteExclusivoIbsCbs = false
 ): string {
-  const autorizador = UF_AUTORIZADOR[uf];
+  // NT 2026.007 (regras C17-11 e 1P10-40): emitente sem IE, exclusivo do IBS/CBS,
+  // é autorizado (NF-e e eventos) somente pela SVRS, qualquer que seja a UF.
+  const autorizador = contribuinteExclusivoIbsCbs ? 'SVRS' : UF_AUTORIZADOR[uf];
   if (!autorizador) {
     throw new NFeError(`UF desconhecida: ${uf}`);
   }
@@ -484,8 +487,10 @@ export function getSefazUrl(
 export function getEventoUrl(
   uf: string,
   environment: SefazEnvironment,
-  modelo: string
+  modelo: string,
+  contribuinteExclusivoIbsCbs = false
 ): string {
+  if (contribuinteExclusivoIbsCbs) return getSefazUrl(uf, environment, 'RecepcaoEvento', true);
   if (modelo === '65') {
     const autorizador = UF_AUTORIZADOR[uf];
     const nfceEvento = autorizador

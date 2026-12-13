@@ -268,6 +268,14 @@ writeFileSync('danfe.pdf', pdf);
 
 > Requer `pdfkit` instalado: `npm install pdfkit`
 
+O DANFE segue a NT 2026.010 v1.10 (Reforma Tributaria): CRT do emitente, bloco
+"Total do IBS / CBS / IS" (com monofasia quando houver), linhas de FCP/DIFAL e
+ICMS monofasico so quando aplicaveis, e uma linha por item com cClassTrib, base,
+aliquotas (efetiva quando ha `gRed`) e valores de IBS UF, IBS Municipal, CBS e IS.
+Monofasia e IS especifico (ad rem) saem em R$ por unidade, sem "%". Quando o XML
+traz `vNFTot`, ele e o "Valor total da nota" impresso. O preco comercial de gondola
+(itens 4.8 a 4.11 da NT) nao esta no XML e por isso nao e calculado pela lib.
+
 ### Responsavel tecnico e autorizados a baixar o XML
 
 ```typescript
@@ -428,7 +436,42 @@ ibsCbs: {
 ```
 
 Alternativas ao `gIBSCBS`, mutuamente exclusivas: `monofasia` (gIBSCBSMono),
-`transferenciaCredito` (gTransfCred) e `ajusteCompetencia` (gAjusteCompet).
+`transferenciaCredito` (gTransfCred, com `competencia` AAAA-MM obrigatoria) e
+`ajusteCompetencia` (gAjusteCompet).
+
+A monofasia segue o leiaute da NT 2025.002 v1.50 (em producao desde 03/11/2026):
+cada tributo e ad rem ou ad valorem.
+
+```typescript
+monofasia: {
+  ibs: { modalidade: 'adValorem', padrao: { baseCalculo: 1000, aliquotaUf: 0.05, valorUf: 0.5,
+                                            aliquotaMun: 0.05, valorMun: 0.5, valor: 1 } },
+  cbs: { modalidade: 'adRem', padrao: { quantidade: 100, aliquota: 0.09, valor: 9 },
+         biocombustivel: { quantidade: 12.5, valorDiferenca: 0.03 } },   // gpBioDiferenca
+  totalIbs: 1,
+  totalCbs: 9
+}
+```
+
+Os campos antigos (`padrao`, `retencao`, `retidoAnteriormente`) continuam aceitos e
+viram ad rem para IBS e CBS. `diferimento` (gMonoDif) saiu do leiaute e gera erro.
+
+### Contribuinte exclusivo do IBS/CBS (sem IE)
+
+NT 2026.007: quem nao e contribuinte do ICMS (ex.: prestador de servicos vendendo
+um bem do ativo) emite NF-e sem `emitente.inscricaoEstadual`. Nesse caso a lib
+omite `emit/IE`, nao exige `icms` nos produtos e envia a nota para a **SVRS**,
+qualquer que seja a UF. Validacoes aplicadas antes de gerar o XML: NFC-e proibida,
+IEST proibido, ICMS proibido no item (salvo devolucao ou nota de credito tipo 03) e
+grupo IBS/CBS obrigatorio em todo item.
+
+```typescript
+const nfe = NFeCore.create({
+  pfx, senha, ambiente: 'producao', uf: 'SP',
+  contribuinteExclusivoIbsCbs: true   // consulta, cancelamento e CC-e tambem na SVRS
+});
+```
+
 Os valores sao calculados pela aliquota efetiva quando ha reducao, e somados no
 `IBSCBSTot`.
 

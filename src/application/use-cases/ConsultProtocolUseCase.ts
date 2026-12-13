@@ -20,6 +20,8 @@ type ConsultDeps = {
   readonly certificate: CertificateProvider;
   readonly transport: SefazTransport;
   readonly environment: NFeEnvironment;
+  /** Emitente sem IE (NT 2026.007): eventos e consulta vão para a SVRS. */
+  readonly contribuinteExclusivoIbsCbs?: boolean;
 };
 
 function toSefazEnv(env: NFeEnvironment): SefazEnvironment {
@@ -37,7 +39,7 @@ export class ConsultProtocolUseCase {
     const sefazEnv = toSefazEnv(environment);
     const tpAmb: '1' | '2' = environment === 'production' ? '1' : '2';
 
-    const url = getSefazUrl(uf, sefazEnv, 'NFeConsultaProtocolo');
+    const url = getSefazUrl(uf, sefazEnv, 'NFeConsultaProtocolo', this.deps.contribuinteExclusivoIbsCbs === true);
     const envelope = buildConsultaEnvelope(chaveAcesso, tpAmb);
 
     const cert = await certificate.load();

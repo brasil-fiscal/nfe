@@ -2,8 +2,13 @@ import { ProdutoProps } from '@nfe/domain/entities/Produto';
 import {
   IBSCBSProps,
   EnteTributanteProps,
-  CreditoPresumidoEnteProps
+  CreditoPresumidoEnteProps,
+  MonofasiaIbsCbsProps,
+  MonofasiaAdRemProps,
+  MonofasiaIbsAdValoremProps,
+  MonofasiaCbsAdValoremProps
 } from '@nfe/domain/entities/IbsCbs';
+import { NFeError } from '@nfe/shared/errors/NFeError';
 import { tag, tagGroup, formatNumber } from '../xml-helper';
 
 /**
@@ -99,60 +104,119 @@ function creditoPresumidoEnte(
   return tagGroup(nome, tag('pCredPres', formatNumber(credito.percentual, 4)) + valor);
 }
 
-/** gIBSCBSMono — tributacao monofasica. */
+type MonoIbs = MonofasiaAdRemProps | MonofasiaIbsAdValoremProps;
+type MonoCbs = MonofasiaAdRemProps | MonofasiaCbsAdValoremProps;
+
+/**
+ * Normaliza a monofasia para o leiaute da NT 2025.002 v1.50: `ibs`/`cbs` quando
+ * informados; senão os campos legados (`padrao`, `retencao`, `retidoAnteriormente`)
+ * viram a modalidade ad rem dos dois tributos.
+ */
+function normalizarMonofasia(mono: MonofasiaIbsCbsProps): { ibs?: MonoIbs; cbs?: MonoCbs } {
+  if (mono.diferimento) {
+    throw new NFeError(
+      'monofasia.diferimento (gMonoDif) saiu do leiaute da NF-e (NT 2025.002 v1.50) e não pode mais ser informado'
+    );
+  }
+  const legado = (t: 'Ibs' | 'Cbs'): MonofasiaAdRemProps | undefined => {
+    const { padrao, retencao, retidoAnteriormente } = mono;
+    if (!padrao && !retencao && !retidoAnteriormente) return undefined;
+    return {
+      modalidade: 'adRem',
+      padrao: padrao
+        ? { quantidade: padrao.quantidade, aliquota: padrao[`aliquota${t}`], valor: padrao[`valor${t}`] }
+        : undefined,
+      retencao: retencao
+        ? { quantidade: retencao.quantidade, aliquota: retencao[`aliquota${t}`], valor: retencao[`valor${t}`] }
+        : undefined,
+      valorRetidoAnteriormente: retidoAnteriormente?.[`valor${t}`]
+    };
+  };
+  return { ibs: mono.ibs ?? legado('Ibs'), cbs: mono.cbs ?? legado('Cbs') };
+}
+
+/** gIBSMonoAdRem/gIBSMonoAdValorem ou gCBSMonoAdRem/gCBSMonoAdValorem. */
+function grupoMonofasia(t: 'IBS' | 'CBS', m?: MonoIbs | MonoCbs): string {
+  if (!m) return '';
+  const q = (v: number): string => formatNumber(v, 4);
+  const v2 = (v: number): string => formatNumber(v, 2);
+  const bio = m.biocombustivel
+    ? tagGroup(
+        'gpBioDiferenca',
+        tag('qBCBioComb', q(m.biocombustivel.quantidade)) + tag(`v${t}Diferenca`, v2(m.biocombustivel.valorDiferenca))
+      )
+    : '';
+  const ret =
+    m.valorRetidoAnteriormente !== undefined
+      ? tagGroup('gMonoRet', tag(`v${t}MonoRet`, v2(m.valorRetidoAnteriormente)))
+      : '';
+
+  if (m.modalidade === 'adRem') {
+    const padrao = m.padrao
+      ? tagGroup(
+          'gMonoPadrao',
+          tag('qBCMono', q(m.padrao.quantidade)) + tag(`adRem${t}`, q(m.padrao.aliquota)) + tag(`v${t}Mono`, v2(m.padrao.valor))
+        )
+      : '';
+    const reten = m.retencao
+      ? tagGroup(
+          'gMonoReten',
+          tag('qBCMonoReten', q(m.retencao.quantidade)) +
+            tag(`adRem${t}Reten`, q(m.retencao.aliquota)) +
+            tag(`v${t}MonoReten`, v2(m.retencao.valor))
+        )
+      : '';
+    return tagGroup(`g${t}MonoAdRem`, padrao + reten + ret + bio);
+  }
+
+  let padrao = '';
+  if (m.padrao && t === 'IBS') {
+    const p = (m as MonofasiaIbsAdValoremProps).padrao!;
+    padrao = tagGroup(
+      'gMonoPadrao',
+      tag('vBCMono', v2(p.baseCalculo)) +
+        tag('pAliqMonoUF', q(p.aliquotaUf)) +
+        tag('vIBSMonoUF', v2(p.valorUf)) +
+        tag('pAliqMonoMun', q(p.aliquotaMun)) +
+        tag('vIBSMonoMun', v2(p.valorMun)) +
+        tag('vIBSMono', v2(p.valor))
+    );
+  } else if (m.padrao) {
+    const p = (m as MonofasiaCbsAdValoremProps).padrao!;
+    padrao = tagGroup(
+      'gMonoPadrao',
+      tag('vBCMono', v2(p.baseCalculo)) + tag('pAliqMonoCBS', q(p.aliquota)) + tag('vCBSMono', v2(p.valor))
+    );
+  }
+  const reten = m.retencao
+    ? tagGroup(
+        'gMonoReten',
+        tag('vBCMonoReten', v2(m.retencao.baseCalculo)) +
+          tag('pAliqMonoReten', q(m.retencao.aliquota)) +
+          tag(`v${t}MonoReten`, v2(m.retencao.valor))
+      )
+    : '';
+  return tagGroup(`g${t}MonoAdValorem`, padrao + reten + ret + bio);
+}
+
+/** Valores de padrão, retenção e retido anteriormente de um tributo monofásico (para os totais). */
+function valoresMonofasia(m?: MonoIbs | MonoCbs): { padrao: number; reten: number; ret: number } {
+  return {
+    padrao: m?.padrao?.valor ?? 0,
+    reten: m?.retencao?.valor ?? 0,
+    ret: m?.valorRetidoAnteriormente ?? 0
+  };
+}
+
+/** gIBSCBSMono — tributacao monofasica (NT 2025.002 v1.50). */
 function monofasia(ibs: IBSCBSProps): string {
   const mono = ibs.monofasia;
   if (!mono) return '';
-
-  const padrao = mono.padrao
-    ? tagGroup(
-        'gMonoPadrao',
-        tag('qBCMono', formatNumber(mono.padrao.quantidade, 4)) +
-          tag('adRemIBS', formatNumber(mono.padrao.aliquotaIbs, 4)) +
-          tag('adRemCBS', formatNumber(mono.padrao.aliquotaCbs, 4)) +
-          tag('vIBSMono', formatNumber(mono.padrao.valorIbs, 2)) +
-          tag('vCBSMono', formatNumber(mono.padrao.valorCbs, 2))
-      )
-    : '';
-
-  const reten = mono.retencao
-    ? tagGroup(
-        'gMonoReten',
-        tag('qBCMonoReten', formatNumber(mono.retencao.quantidade, 4)) +
-          tag('adRemIBSReten', formatNumber(mono.retencao.aliquotaIbs, 4)) +
-          tag('vIBSMonoReten', formatNumber(mono.retencao.valorIbs, 2)) +
-          tag('adRemCBSReten', formatNumber(mono.retencao.aliquotaCbs, 4)) +
-          tag('vCBSMonoReten', formatNumber(mono.retencao.valorCbs, 2))
-      )
-    : '';
-
-  const ret = mono.retidoAnteriormente
-    ? tagGroup(
-        'gMonoRet',
-        tag('qBCMonoRet', formatNumber(mono.retidoAnteriormente.quantidade, 4)) +
-          tag('adRemIBSRet', formatNumber(mono.retidoAnteriormente.aliquotaIbs, 4)) +
-          tag('vIBSMonoRet', formatNumber(mono.retidoAnteriormente.valorIbs, 2)) +
-          tag('adRemCBSRet', formatNumber(mono.retidoAnteriormente.aliquotaCbs, 4)) +
-          tag('vCBSMonoRet', formatNumber(mono.retidoAnteriormente.valorCbs, 2))
-      )
-    : '';
-
-  const dif = mono.diferimento
-    ? tagGroup(
-        'gMonoDif',
-        tag('pDifIBS', formatNumber(mono.diferimento.percentualIbs, 4)) +
-          tag('vIBSMonoDif', formatNumber(mono.diferimento.valorIbs, 2)) +
-          tag('pDifCBS', formatNumber(mono.diferimento.percentualCbs, 4)) +
-          tag('vCBSMonoDif', formatNumber(mono.diferimento.valorCbs, 2))
-      )
-    : '';
-
+  const n = normalizarMonofasia(mono);
   return tagGroup(
     'gIBSCBSMono',
-    padrao +
-      reten +
-      ret +
-      dif +
+    grupoMonofasia('IBS', n.ibs) +
+      grupoMonofasia('CBS', n.cbs) +
       tag('vTotIBSMonoItem', formatNumber(mono.totalIbs, 2)) +
       tag('vTotCBSMonoItem', formatNumber(mono.totalCbs, 2))
   );
@@ -174,9 +238,14 @@ export function buildIBSCBS(prod: ProdutoProps): string {
   if (ibs.monofasia) {
     principal = monofasia(ibs);
   } else if (ibs.transferenciaCredito) {
+    // competApur obrigatório no leiaute a partir do PL_010i (NT 2025.002 v1.60).
+    if (!ibs.transferenciaCredito.competencia) {
+      throw new NFeError('transferenciaCredito.competencia (competApur, AAAA-MM) é obrigatória no gTransfCred');
+    }
     principal = tagGroup(
       'gTransfCred',
-      tag('vIBS', formatNumber(ibs.transferenciaCredito.valorIbs, 2)) +
+      tag('competApur', ibs.transferenciaCredito.competencia) +
+        tag('vIBS', formatNumber(ibs.transferenciaCredito.valorIbs, 2)) +
         tag('vCBS', formatNumber(ibs.transferenciaCredito.valorCbs, 2))
     );
   } else if (ibs.ajusteCompetencia) {
@@ -306,6 +375,9 @@ export function totaisIbsCbsDoItem(prod: ProdutoProps): TotaisIbsCbsItem | null 
   const base = ibs.baseCalculo ?? prod.valorTotal;
   const { ibsUf, ibsMun, cbs } = entes(ibs);
   const mono = ibs.monofasia;
+  const monoN = mono ? normalizarMonofasia(mono) : {};
+  const monoIbs = valoresMonofasia(monoN.ibs);
+  const monoCbs = valoresMonofasia(monoN.cbs);
   const cred = ibs.creditoPresumido;
 
   // gTransfCred e gAjusteCompet nao entram nos totais de tributacao.
@@ -328,12 +400,12 @@ export function totaisIbsCbsDoItem(prod: ProdutoProps): TotaisIbsCbsItem | null 
     credPresCondSusCbs: cred?.cbs?.valorCondicaoSuspensiva ?? 0,
     estornoIbs: ibs.estornoCredito?.valorIbs ?? 0,
     estornoCbs: ibs.estornoCredito?.valorCbs ?? 0,
-    monoIbs: mono?.padrao?.valorIbs ?? 0,
-    monoCbs: mono?.padrao?.valorCbs ?? 0,
-    monoIbsReten: mono?.retencao?.valorIbs ?? 0,
-    monoCbsReten: mono?.retencao?.valorCbs ?? 0,
-    monoIbsRet: mono?.retidoAnteriormente?.valorIbs ?? 0,
-    monoCbsRet: mono?.retidoAnteriormente?.valorCbs ?? 0,
+    monoIbs: monoIbs.padrao,
+    monoCbs: monoCbs.padrao,
+    monoIbsReten: monoIbs.reten,
+    monoCbsReten: monoCbs.reten,
+    monoIbsRet: monoIbs.ret,
+    monoCbsRet: monoCbs.ret,
     temMono: Boolean(mono),
     temTributacao
   };

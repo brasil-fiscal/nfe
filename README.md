@@ -63,6 +63,25 @@ npm install pdfkit
 - Destinatario opcional (consumidor nao identificado)
 - Cupom termico 80mm com QR Code
 
+### Pendencias conhecidas
+
+- **Leiaute da NT 2026.011 nos eventos que ja tinham XSD** (112110, 112130, 112150, 211110,
+  211124, 211128, 211130, 211140, 211150, 212120 e 110001): a NT muda campos desses eventos
+  (ex.: `dPerda`, `vIS` e `gEstornoCred` no 112130), com testes em 08/03/2027 e producao em
+  05/04/2027. A lib segue os XSDs do PL_010i, que sao os aceitos hoje; o leiaute novo entra
+  quando a SEFAZ publicar os schemas.
+- **Cancelamento do evento 110300 pelo 110001**: previsto na NT 2026.006, mas o XSD atual do
+  110001 nao aceita o codigo 110300. A lib recusa com erro claro ate o schema mudar.
+- **Prefixo GS1 do GTIN** (regras I03-20/I12-20, rejeicoes 882/884): ativas so no AM e na BA.
+  Falta a "Tabela Prefixo GS1" do Portal da NF-e; o digito verificador ja e validado.
+- **Cadeia ICP-Brasil**: `validarNFeRecebida` e `verificarAssinatura` conferem a assinatura com o
+  certificado embutido, mas nao validam a cadeia ate a AC raiz. A garantia vem do `digVal`
+  autorizado pela SEFAZ.
+- **Nao confirmados em homologacao**: o namespace SOAP do `ccgConsGTIN` (a NT 2022.001 nao o
+  informa) e as URLs de status, inutilizacao e recibo da NFC-e, consulta cadastro, CSC e EPEC de
+  SP, tiradas da tabela do nfephp.
+- **Inutilizacao por CPF**: o XSD (`inutNFe_v4.00`) so aceita CNPJ.
+
 ## Quick Start
 
 ```typescript

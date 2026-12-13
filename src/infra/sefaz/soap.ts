@@ -139,17 +139,23 @@ export type ConsultaResult = {
 export function parseConsultaResponse(body: string): ConsultaResult {
   const protNFe = body.match(/<protNFe[^>]*>([\s\S]*?)<\/protNFe>/);
 
-  const source = protNFe ? protNFe[1] : body;
-  const cStat = extractTag(source, 'cStat');
+  // A situação atual é o cStat do retConsSitNFe, que vem antes do protNFe: numa
+  // NF-e cancelada ele é 101, enquanto o protNFe guarda o 100 da autorização.
+  const cabecalho = body
+    .replace(/<protNFe\b[\s\S]*?<\/protNFe>/g, '')
+    .replace(/<procEventoNFe\b[\s\S]*?<\/procEventoNFe>/g, '')
+    .replace(/<retCancNFe\b[\s\S]*?<\/retCancNFe>/g, '');
+  const cStat = extractTag(cabecalho, 'cStat') ?? (protNFe ? extractTag(protNFe[1], 'cStat') : null);
   if (!cStat) {
     throw new NFeError('Resposta de consulta sem cStat');
   }
+  const prot = protNFe ? protNFe[1] : cabecalho;
 
   return {
     cStat,
-    xMotivo: extractTag(source, 'xMotivo') ?? 'Motivo desconhecido',
-    nProt: extractTag(source, 'nProt') ?? undefined,
-    dhRecbto: extractTag(source, 'dhRecbto') ?? undefined,
+    xMotivo: extractTag(cabecalho, 'xMotivo') ?? extractTag(prot, 'xMotivo') ?? 'Motivo desconhecido',
+    nProt: extractTag(prot, 'nProt') ?? undefined,
+    dhRecbto: extractTag(prot, 'dhRecbto') ?? undefined,
     protNFe: body.match(/<protNFe\b[\s\S]*?<\/protNFe>/)?.[0],
     eventos: body.match(/<procEventoNFe\b[\s\S]*?<\/procEventoNFe>/g) ?? undefined
   };

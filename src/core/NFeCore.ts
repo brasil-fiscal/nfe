@@ -31,6 +31,10 @@ import {
 import { CscUseCase, CscResult } from '@nfe/application/use-cases/CscUseCase';
 import type { LoteEventosResult } from '@nfe/application/use-cases/EventoUseCase';
 import {
+  ValidarNFeRecebidaUseCase,
+  ValidacaoNFeRecebida
+} from '@nfe/application/use-cases/ValidarNFeRecebidaUseCase';
+import {
   EventoUseCase,
   EventoBaseInput,
   EventoEnviado
@@ -390,6 +394,19 @@ export class NFeCore {
       contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs,
       ...opcoes
     });
+  }
+
+  /**
+   * Confere uma NF-e recebida: assinatura, certificado do emitente, protocolo do
+   * XML e situação atual na SEFAZ (com `consultarSefaz: false`, só o offline).
+   */
+  async validarNFeRecebida(
+    xml: string,
+    opcoes: { readonly consultarSefaz?: boolean } = {}
+  ): Promise<ValidacaoNFeRecebida> {
+    return new ValidarNFeRecebidaUseCase({
+      consultarProtocolo: (chave) => this.consultarProtocolo(chave)
+    }).execute({ xml, consultarSefaz: opcoes.consultarSefaz });
   }
 
   /** Administração do CSC da NFC-e (consultar, novo, revogar), nas UFs com webservice. */

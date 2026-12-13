@@ -292,6 +292,41 @@ pela chave tambem. NFC-e nao usa SVC (contingencia offline, `tipoEmissao: 9`).
 **XML protocolado:** cancelamento, CC-e, manifestacao, `core.eventos.*` e inutilizacao devolvem
 `xmlProtocolado` (`procEventoNFe` / `ProcInutNFe`), o XML a guardar.
 
+### Validar NF-e recebida
+
+```typescript
+const v = await nfe.validarNFeRecebida(xmlDoFornecedor);
+v.valida;            // assinatura integra + protocolo deste XML + autorizada na SEFAZ
+v.problemas;         // ['NF-e cancelada na SEFAZ: [101] ...', 'Assinatura invalida: ...']
+v.sefaz?.situacao;   // 'autorizada' | 'cancelada' | 'denegada' | 'inexistente' | 'outra'
+
+await nfe.validarNFeRecebida(xml, { consultarSefaz: false }); // so a parte offline
+
+import { verificarAssinatura } from '@brasil-fiscal/nfe';
+verificarAssinatura(xml);                 // { valida, motivo, digestValue, certificado }
+verificarAssinatura(xmlEvento, 'infEvento');
+```
+
+A cadeia do certificado ICP-Brasil nao e validada; a garantia vem de a SEFAZ ter
+autorizado exatamente este XML (`digVal` do protocolo = `DigestValue` da assinatura).
+
+### Codigos de retorno (cStat)
+
+```typescript
+import { descreverCStat, tipoCStat, SefazRejectError } from '@brasil-fiscal/nfe';
+
+descreverCStat('539'); // { codigo, tipo: 'rejeicao', mensagem: 'Duplicidade de NF-e com diferenca na Chave...' }
+tipoCStat('108');      // 'indisponivel'
+
+try { await nfe.transmitir(nota); } catch (e) {
+  if (e instanceof SefazRejectError) {
+    e.tipo;       // 'rejeicao' | 'denegacao' | 'indisponivel' | ...
+    e.denegada;   // numeracao consumida: nao reenviar
+    e.temporaria; // servico paralisado: tentar depois ou contingencia
+  }
+}
+```
+
 ### Outros eventos (`core.eventos`)
 
 Todo evento leva `chaveAcesso` e `autor` (CNPJ ou CPF do certificado); opcionais:

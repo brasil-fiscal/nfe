@@ -27,6 +27,13 @@ export type { ConsultaCadastroInput } from './application/use-cases/ConsultaCada
 export { ConsultaReciboUseCase } from './application/use-cases/ConsultaReciboUseCase';
 export type { ConsultaReciboComProc } from './application/use-cases/ConsultaReciboUseCase';
 export { CscUseCase } from './application/use-cases/CscUseCase';
+export { ValidarNFeRecebidaUseCase } from './application/use-cases/ValidarNFeRecebidaUseCase';
+export type {
+  ValidacaoNFeRecebida,
+  SituacaoNFe
+} from './application/use-cases/ValidarNFeRecebidaUseCase';
+export { verificarAssinatura } from './infra/xml/verificar-assinatura';
+export type { AssinaturaVerificada } from './infra/xml/verificar-assinatura';
 export * from './infra/sefaz/servicos-soap';
 export * from './infra/sefaz/eventos';
 export type { NFeConfig, NFeEnvironment, TransmitResult, ConsultResult } from './core/types';
@@ -224,10 +231,8 @@ export type { NFCeEnvironment } from './shared/constants/nfce-urls';
 
 // Errors
 export { NFeError } from './shared/errors/NFeError';
-export {
-  DFeError,
-  SchemaValidationError,
-  SefazRejectError,
-  CertificateError
-} from '@brasil-fiscal/core';
+export { SefazRejectError } from './shared/errors/SefazRejectError';
+export { DFeError, SchemaValidationError, CertificateError } from '@brasil-fiscal/core';
+export { descreverCStat, tipoCStat, codigosCStat } from './shared/constants/cstat';
+export type { CStatInfo, TipoCStat } from './shared/constants/cstat';
 export type { FieldError } from '@brasil-fiscal/core';

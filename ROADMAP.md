@@ -310,8 +310,11 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 - [x] Consulta Cadastro (`NfeConsultaCadastro`) — `core.consultarCadastro()` por CNPJ, IE ou CPF
 - [x] Cancelamento por Substituicao (evento 110112) — cancela NFC-e referenciando a nova que substitui
 - [x] Manifestacao em Lote — `core.manifestar.lote()` e `core.eventos.lote()` (ate 20, resultado por evento)
-- [ ] Tabela cStat completa — codigos de retorno SEFAZ (100-999) com descricao e tipo (sucesso/erro) *(no core, compartilhado)*
-- [ ] Validacao de NFe recebida — verifica assinatura XML + consulta protocolo para detectar adulteracao
+- [x] Tabela cStat completa — 1027 codigos (MOC 7.0 + NTs ate 2026.011) com descricao e tipo;
+      `descreverCStat()`, `tipoCStat()` e `SefazRejectError` com `tipo`, `descricao`, `denegada`, `temporaria`
+      (fica no nfe: a tabela do CT-e e outra)
+- [x] Validacao de NFe recebida — `core.validarNFeRecebida(xml)`: assinatura XMLDSig, certificado do emitente,
+      protocolo do XML (digVal) e situacao atual na SEFAZ; `verificarAssinatura()` avulso
 
 **Criterio de conclusao:** Todos os servicos complementares funcionando em homologacao.
 

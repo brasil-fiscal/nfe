@@ -77,9 +77,14 @@ npm install pdfkit
 - **Cadeia ICP-Brasil**: `validarNFeRecebida` e `verificarAssinatura` conferem a assinatura com o
   certificado embutido, mas nao validam a cadeia ate a AC raiz. A garantia vem do `digVal`
   autorizado pela SEFAZ.
-- **Nao confirmados em homologacao**: o namespace SOAP do `ccgConsGTIN` (a NT 2022.001 nao o
-  informa) e as URLs de status, inutilizacao e recibo da NFC-e, consulta cadastro, CSC e EPEC de
-  SP, tiradas da tabela do nfephp.
+- **Confirmados na SEFAZ MT (homologacao, 12/2026)**: emissao de NF-e e de NFC-e com QR Code v3,
+  consulta (com `nfeProc` e situacao cancelada), CC-e, cancelamento, inutilizacao de NF-e e NFC-e,
+  status (NF-e, NFC-e e SVC-RS), consulta cadastro, evento 112150 na SVRS, manifestacao em lote
+  no AN, validacao de NF-e recebida e DANFE Simplificado; todos os XML protocolados validos no XSD.
+- **Nao confirmados**: ECONF (SVRS) e ator interessado (AN) chegam a SEFAZ, mas voltam 494 porque
+  as notas de MT nao sao replicadas para a SVRS e o AN em homologacao; `ccgConsGTIN` (so ha
+  endpoint de producao, e a NT 2022.001 nao informa o namespace SOAP); CSC (so AM e GO), EPEC de SP
+  e transmissao em SVC (o status do SVC-RS foi confirmado).
 - **Inutilizacao por CPF**: o XSD (`inutNFe_v4.00`) so aceita CNPJ.
 - **Inutilizacao no AC, na BA e em SP**: servico desativado pela SEFAZ desde 11/11/2026
   (NT 2023.002 v1.02); `inutilizar` nessas UFs da erro antes do envio.

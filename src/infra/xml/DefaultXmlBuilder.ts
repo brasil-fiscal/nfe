@@ -42,7 +42,8 @@ import {
   buildImpostoDevolvido,
   buildObservacaoItem,
   buildDFeReferenciado,
-  buildPagAntecipadoItem
+  buildPagAntecipadoItem,
+  unidadesItem
 } from './builders/produto-groups';
 import { buildImpostos } from './builders/imposto-groups';
 import { buildTotais } from './builders/total-groups';
@@ -477,12 +478,13 @@ export class DefaultXmlBuilder implements XmlBuilder {
   }
 
   private buildProduto(prod: ProdutoProps, nItem: number): string {
+    const un = unidadesItem(prod, nItem);
     // A ordem dos campos segue a sequencia do leiaute 4.00 — o XSD rejeita
     // qualquer elemento fora de posicao.
     const prodTag = tagGroup(
       'prod',
       tag('cProd', prod.codigo) +
-        tag('cEAN', prod.ean || 'SEM GTIN') +
+        tag('cEAN', un.cEAN) +
         tag('cBarra', prod.codigoBarras) +
         tag('xProd', prod.descricao) +
         tag('NCM', prod.ncm) +
@@ -499,11 +501,11 @@ export class DefaultXmlBuilder implements XmlBuilder {
         tag('vUnCom', formatNumber(prod.valorUnitario, 10)) +
         tag('vProd', formatNumber(prod.valorTotal, 2)) +
         valorLiquido(prod) +
-        tag('cEANTrib', prod.eanTributavel || 'SEM GTIN') +
+        tag('cEANTrib', un.cEANTrib) +
         tag('cBarraTrib', prod.codigoBarrasTributavel) +
-        tag('uTrib', prod.unidade) +
-        tag('qTrib', formatNumber(prod.quantidade, 4)) +
-        tag('vUnTrib', formatNumber(prod.valorUnitario, 10)) +
+        tag('uTrib', un.uTrib) +
+        tag('qTrib', un.qTrib) +
+        tag('vUnTrib', un.vUnTrib) +
         tag('vFrete', prod.valorFrete ? formatNumber(prod.valorFrete, 2) : undefined) +
         tag('vSeg', prod.valorSeguro ? formatNumber(prod.valorSeguro, 2) : undefined) +
         tag('vDesc', prod.valorDesconto ? formatNumber(prod.valorDesconto, 2) : undefined) +

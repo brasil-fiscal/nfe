@@ -14,6 +14,7 @@ import {
   DFeReferenciadoProps
 } from '@nfe/domain/entities/ProdutoDetalhes';
 import { UF_CODES } from '@nfe/shared/constants/ibge-codes';
+import { gtinValido, SEM_GTIN, semGtin } from '@nfe/shared/helpers/gtin';
 import { tag, tagGroup, formatNumber, formatDateOnly } from '../xml-helper';
 
 /**
@@ -402,4 +403,66 @@ export function buildIdentificacaoProduto(prod: ProdutoProps): string {
       tag('cIdentProd', id.codigo) +
       tag('indAutomotor', id.automotor !== undefined ? String(id.automotor) : undefined)
   );
+}
+
+/** Campos comerciais/tributáveis do item que dependem de GTIN e unidade tributável. */
+export type UnidadesItem = {
+  readonly cEAN: string;
+  readonly cEANTrib: string;
+  readonly uTrib: string;
+  readonly qTrib: string;
+  readonly vUnTrib: string;
+};
+
+/**
+ * GTIN e unidade tributável do item (NT 2021.003):
+ * - cEAN/cEANTrib com dígito verificador válido (I03-10 / I12-10);
+ * - sem unidade tributável própria, o cEANTrib herda o cEAN;
+ * - GTIN num campo e "SEM GTIN" no outro é rejeitado (I12-30 / I12-40).
+ */
+export function unidadesItem(prod: ProdutoProps, nItem: number): UnidadesItem {
+  const separada =
+    prod.unidadeTributavel !== undefined && prod.unidadeTributavel !== prod.unidade;
+  const cEAN = semGtin(prod.ean) ? SEM_GTIN : (prod.ean as string);
+  const cEANTrib = !semGtin(prod.eanTributavel)
+    ? (prod.eanTributavel as string)
+    : prod.eanTributavel === undefined && !separada
+      ? cEAN
+      : SEM_GTIN;
+
+  if (cEAN !== SEM_GTIN && !gtinValido(cEAN)) {
+    throw new NFeError(`Item ${nItem}: cEAN ${cEAN} invalido (digito verificador) — regra I03-10 (611)`);
+  }
+  if (cEANTrib !== SEM_GTIN && !gtinValido(cEANTrib)) {
+    throw new NFeError(`Item ${nItem}: cEANTrib ${cEANTrib} invalido (digito verificador) — regra I12-10 (612)`);
+  }
+  if (cEAN !== SEM_GTIN && cEANTrib === SEM_GTIN) {
+    throw new NFeError(
+      `Item ${nItem}: com cEAN informado, informe tambem o eanTributavel — regra I12-30 (885)`
+    );
+  }
+  if (cEAN === SEM_GTIN && cEANTrib !== SEM_GTIN) {
+    throw new NFeError(`Item ${nItem}: eanTributavel informado sem o ean — regra I12-40 (886)`);
+  }
+
+  if (!separada) {
+    return {
+      cEAN,
+      cEANTrib,
+      uTrib: prod.unidade,
+      qTrib: formatNumber(prod.quantidadeTributavel ?? prod.quantidade, 4),
+      vUnTrib: formatNumber(prod.valorUnitarioTributavel ?? prod.valorUnitario, 10)
+    };
+  }
+  const q = prod.quantidadeTributavel;
+  if (q === undefined || !(q > 0)) {
+    throw new NFeError(`Item ${nItem}: unidadeTributavel exige quantidadeTributavel maior que zero`);
+  }
+  return {
+    cEAN,
+    cEANTrib,
+    uTrib: prod.unidadeTributavel as string,
+    qTrib: formatNumber(q, 4),
+    vUnTrib: formatNumber(prod.valorUnitarioTributavel ?? prod.valorTotal / q, 10)
+  };
 }

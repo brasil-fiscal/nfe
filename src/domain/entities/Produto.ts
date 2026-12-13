@@ -279,8 +279,19 @@ export type ProdutoProps = {
   readonly valorFrete?: number;
   readonly valorSeguro?: number;
   readonly outrasDespesas?: number;
+  /** cEAN — GTIN da unidade comercial ou "SEM GTIN" (default). */
   readonly ean?: string;
+  /**
+   * cEANTrib — GTIN da unidade tributável. Sem unidade tributável própria, o
+   * default é o próprio `ean` (regras I12-30/I12-40 da NT 2021.003).
+   */
   readonly eanTributavel?: string;
+  /** uTrib — unidade tributável, quando difere da comercial (ex.: caixa x unidade). */
+  readonly unidadeTributavel?: string;
+  /** qTrib — quantidade na unidade tributável. Obrigatória com `unidadeTributavel`. */
+  readonly quantidadeTributavel?: number;
+  /** vUnTrib — valor unitário tributável. Default: vProd / qTrib. */
+  readonly valorUnitarioTributavel?: number;
   /**
    * Grupo ICMS. Obrigatório (ou `issqn`) para quem tem IE; proibido para o
    * contribuinte exclusivo do IBS/CBS (emitente sem IE, NT 2026.007).

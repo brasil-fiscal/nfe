@@ -29,6 +29,7 @@ import {
   ConsultaReciboComProc
 } from '@nfe/application/use-cases/ConsultaReciboUseCase';
 import { CscUseCase, CscResult } from '@nfe/application/use-cases/CscUseCase';
+import { ConsultaGtinUseCase, ConsultaGtinResult } from '@nfe/application/use-cases/ConsultaGtinUseCase';
 import type { LoteEventosResult } from '@nfe/application/use-cases/EventoUseCase';
 import {
   ValidarNFeRecebidaUseCase,
@@ -407,6 +408,11 @@ export class NFeCore {
     return new ValidarNFeRecebidaUseCase({
       consultarProtocolo: (chave) => this.consultarProtocolo(chave)
     }).execute({ xml, consultarSefaz: opcoes.consultarSefaz });
+  }
+
+  /** GTIN no Cadastro Centralizado de GTIN (descrição, NCM e CEST do dono da marca). */
+  async consultarGtin(gtin: string): Promise<ConsultaGtinResult> {
+    return new ConsultaGtinUseCase(this.servicoDeps()).execute(gtin);
   }
 
   /** Administração do CSC da NFC-e (consultar, novo, revogar), nas UFs com webservice. */

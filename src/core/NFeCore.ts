@@ -42,6 +42,11 @@ export type NFeCoreConfig = {
    * `emitente.inscricaoEstadual` já é roteada para a SVRS mesmo sem esta opção.
    */
   readonly contribuinteExclusivoIbsCbs?: boolean;
+  /**
+   * Versão do QR Code da NFC-e (NT 2025.001). Default: 2 quando há `cIdToken` e `csc`;
+   * 3 sem CSC. Emitente CPF usa sempre a 3.
+   */
+  readonly qrCodeVersao?: 2 | 3;
 };
 
 export type CancelaInput = {
@@ -95,6 +100,7 @@ export class NFeCore {
   private readonly cIdToken?: string;
   private readonly csc?: string;
   private readonly contribuinteExclusivoIbsCbs: boolean;
+  private readonly qrCodeVersao?: 2 | 3;
   readonly manifestar: Manifestar;
 
   private constructor(config: NFeCoreConfig) {
@@ -107,6 +113,7 @@ export class NFeCore {
     this.cIdToken = config.cIdToken;
     this.csc = config.csc;
     this.contribuinteExclusivoIbsCbs = config.contribuinteExclusivoIbsCbs === true;
+    this.qrCodeVersao = config.qrCodeVersao;
 
     const manifestacaoUseCase = new ManifestacaoUseCase({
       certificate: this.certificate,
@@ -143,8 +150,9 @@ export class NFeCore {
   async transmitir(nfe: NFeProps): Promise<TransmitResult> {
     const ambiente = (nfe.identificacao?.ambiente ?? (this.environment === 'production' ? 1 : 2)) as 1 | 2;
     const modelo = nfe.identificacao.modelo ?? '55';
-    if (modelo === '65' && (!this.cIdToken || !this.csc)) {
-      throw new NFeError('cIdToken e csc sao obrigatorios para NFC-e (modelo 65)');
+    // CSC só é exigido no QR Code v2 (NT 2025.001: a v3 dispensa o CSC).
+    if (modelo === '65' && this.qrCodeVersao === 2 && !nfe.emitente?.cpf && (!this.cIdToken || !this.csc)) {
+      throw new NFeError('cIdToken e csc sao obrigatorios para o QR Code v2 da NFC-e (modelo 65)');
     }
     const nfeComAmbiente: NFeProps = {
       ...nfe,
@@ -163,7 +171,8 @@ export class NFeCore {
       uf: this.uf,
       cIdToken: this.cIdToken,
       csc: this.csc,
-      contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs
+      contribuinteExclusivoIbsCbs: this.contribuinteExclusivoIbsCbs,
+      qrCodeVersao: this.qrCodeVersao
     });
     return useCase.execute(nfeComAmbiente);
   }

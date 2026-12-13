@@ -85,8 +85,8 @@ export class CancelaNFeUseCase {
     if (!CHAVE_ACESSO.test(input.chaveAcesso)) {
       throw new NFeError('Chave de acesso invalida: deve ter 44 posicoes');
     }
-    if (!CNPJ_FORMATO.test(input.cnpj)) {
-      throw new NFeError('CNPJ invalido: deve ter 14 posicoes (12 letras maiusculas ou digitos + 2 DVs)');
+    if (!CNPJ_FORMATO.test(input.cnpj) && !/^\d{11}$/.test(input.cnpj)) {
+      throw new NFeError('CNPJ invalido: deve ter 14 posicoes (12 letras maiusculas ou digitos + 2 DVs), ou CPF com 11 digitos');
     }
     if (!input.protocolo) {
       throw new NFeError('Protocolo de autorizacao eh obrigatorio para cancelamento');

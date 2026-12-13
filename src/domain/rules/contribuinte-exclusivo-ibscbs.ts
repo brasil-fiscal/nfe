@@ -42,6 +42,9 @@ export function validarPagamentoAntecipado(nfe: NFeProps): string[] {
 
 export function validarRegrasIbsCbsExclusivo(nfe: NFeProps): string[] {
   const erros: string[] = [...validarPagamentoAntecipado(nfe)];
+  if (nfe.emitente && Boolean(nfe.emitente.cnpj) === Boolean(nfe.emitente.cpf)) {
+    erros.push('emitente: informe o CNPJ ou o CPF, só um dos dois');
+  }
 
   if (!semIeDoEmitente(nfe)) {
     nfe.produtos.forEach((p, i) => {
@@ -54,6 +57,9 @@ export function validarRegrasIbsCbsExclusivo(nfe: NFeProps): string[] {
 
   if ((nfe.identificacao.modelo ?? '55') === '65') {
     erros.push('NFC-e não pode ser emitida sem a IE do emitente (NT 2026.007, regra C17-42)');
+  }
+  if (!nfe.emitente.cnpj) {
+    erros.push('emitente sem IE (contribuinte exclusivo do IBS/CBS) precisa do CNPJ (regra C17-43)');
   }
   if (nfe.emitente.inscricaoEstadualST) {
     erros.push('emitente sem IE (contribuinte exclusivo do IBS/CBS) não pode informar IEST (regra C18-50)');

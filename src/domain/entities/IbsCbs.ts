@@ -37,6 +37,8 @@ export type EnteTributanteProps = {
   readonly diferimento?: DiferimentoIbsCbsProps;
   /** gDevTrib — vDevTrib, valor do tributo devolvido. */
   readonly tributoDevolvido?: number;
+  /** gDevTrib/pDevTrib — percentual de devolução (art. 118 da LC 214/25). */
+  readonly percentualDevolucao?: number;
   readonly reducao?: ReducaoIbsCbsProps;
   /** Valor do tributo. Calculado a partir da base e da aliquota quando ausente. */
   readonly valor?: number;
@@ -170,6 +172,14 @@ export type MonofasiaIbsCbsProps = {
   readonly totalCbs: number;
 };
 
+/** xDecPag (NT 2025.002 v1.60): texto literal exigido pelo XSD, com acentos. */
+export const DECLARACAO_PAGAMENTO_FORNECEDOR =
+  'Declaro, para fins de apropriação do crédito presumido solicitado, relativo à operação registrada no documento fiscal eletrônico: I - já ter efetuado o pagamento integral do valor da operação ao fornecedor, nos termos do art. 126, § 5º, II, da Lei Complementar nº 214, de 16 de janeiro de 2025; II - estar ciente de que a prestação de declaração falsa sujeita-me às penalidades administrativas e sanções penais previstas na legislação, sem prejuízo do estorno do crédito indevidamente apropriado com os acréscimos legais.' as const;
+
+/** xDecPag sem acentos (o XSD aceita as duas formas). */
+export const DECLARACAO_PAGAMENTO_FORNECEDOR_SEM_ACENTO =
+  'Declaro, para fins de apropriacao do credito presumido solicitado, relativo a operacao registrada no documento fiscal eletronico: I - ja ter efetuado o pagamento integral do valor da operacao ao fornecedor, nos termos do art. 126, paragrafo 5o, II, da Lei Complementar no 214, de 16 de janeiro de 2025; II - estar ciente de que a prestacao de declaracao falsa sujeita-me as penalidades administrativas e sancoes penais previstas na legislacao, sem prejuizo do estorno do credito indevidamente apropriado com os acrescimos legais.' as const;
+
 /** gTribSN — composição do IBS/CBS para o Simples Nacional (NT 2026.005). */
 export type TributacaoSimplesNacionalProps = {
   /** gIBSSN: pIBSSN (alíquota efetiva) e vIBSSN. */
@@ -201,6 +211,8 @@ export type AjusteCompetenciaProps = {
 export type EstornoCreditoProps = {
   readonly valorIbs: number;
   readonly valorCbs: number;
+  /** dPerda — data do perecimento, perda, roubo ou furto (AAAA-MM-DD); exigida no tpNFDebito 07. */
+  readonly dataPerda?: string;
 };
 
 /** gIBSCredPres / gCBSCredPres — credito presumido de um ente. */
@@ -221,6 +233,8 @@ export type CreditoPresumidoOperacaoProps = {
   readonly codigo: string;
   readonly ibs?: CreditoPresumidoEnteProps;
   readonly cbs?: CreditoPresumidoEnteProps;
+  /** xDecPag — declaração de pagamento ao fornecedor: um dos dois literais oficiais (com ou sem acento). */
+  readonly declaracaoPagamento?: typeof DECLARACAO_PAGAMENTO_FORNECEDOR | typeof DECLARACAO_PAGAMENTO_FORNECEDOR_SEM_ACENTO;
 };
 
 /** gCredPresIBSZFM — credito presumido de IBS na Zona Franca de Manaus. */
@@ -250,6 +264,21 @@ export type IBSCBSProps = {
 
   /** Base de calculo do grupo. Default: o valor total do item. */
   readonly baseCalculo?: number;
+  /** gRedBC — redução da base de cálculo na venda/revenda de bens de capital (arts. 406 e 407). */
+  readonly reducaoBaseCalculo?: { readonly valorIbs?: number; readonly valorCbs?: number };
+  /** gCBS/indTransicao408 — fornecimento tributado por PIS/COFINS (art. 408); a pCBS pode ser zero. */
+  readonly transicaoArt408?: boolean;
+  /** gCBS/gALCZFMCBS — alíquota zero da CBS em área incentivada (ALC/ZFM). */
+  readonly cbsAreaIncentivada?: {
+    /** tpALCZFMCBS: 1 sem processo industrial aprovado, 2 com processo aprovado na Suframa. */
+    readonly tipo: 1 | 2;
+    /** nProcSuframa — processo na Suframa (8 a 12 caracteres). */
+    readonly processoSuframa?: string;
+    /** pAliqEfetRegCBS — alíquota efetiva fora da área incentivada. */
+    readonly aliquotaEfetivaRegular: number;
+    /** vTribRegCBS — CBS fora da área incentivada. */
+    readonly valorRegular: number;
+  };
 
   /** @deprecated Use `ibsUf.aliquota`. */
   readonly pIBSUF?: number;

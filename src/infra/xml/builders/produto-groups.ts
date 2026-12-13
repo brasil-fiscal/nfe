@@ -1,3 +1,4 @@
+import { NFeError } from '@nfe/shared/errors/NFeError';
 import { ProdutoProps } from '@nfe/domain/entities/Produto';
 import {
   DeclaracaoImportacaoProps,
@@ -322,6 +323,7 @@ export function buildProdutoEspecifico(prod: ProdutoProps): string {
   if (prod.armamentos?.length) return buildArmamentos(prod.armamentos);
   if (prod.combustivel) return buildCombustivel(prod.combustivel);
   if (prod.recopi) return tag('nRECOPI', prod.recopi);
+  if (prod.identificacaoProduto) return buildIdentificacaoProduto(prod);
 
   return '';
 }
@@ -363,12 +365,41 @@ export function buildObservacaoItem(obs?: ObservacaoItemProps): string {
 /**
  * DFe referenciado pelo item (grupo `DFeReferenciado`).
  */
-export function buildDFeReferenciado(dfe?: DFeReferenciadoProps): string {
+export function buildDFeReferenciado(
+  dfe?: DFeReferenciadoProps | readonly DFeReferenciadoProps[]
+): string {
   if (!dfe) return '';
+  // Vários só na nota de débito de perda em estoque (tpNFDebito 07), até 99.
+  const lista: readonly DFeReferenciadoProps[] = Array.isArray(dfe) ? dfe : [dfe as DFeReferenciadoProps];
+  if (lista.length > 99) throw new NFeError('dfeReferenciado: no máximo 99 documentos');
 
+  return lista
+    .map((d) =>
+      tagGroup(
+        'DFeReferenciado',
+        tag('chaveAcesso', d.chaveAcesso) +
+          tag('nItem', d.numeroItem !== undefined ? String(d.numeroItem) : undefined) +
+          tag('indRefPerda', d.tributoPerda !== undefined ? String(d.tributoPerda) : undefined)
+      )
+    )
+    .join('');
+}
+
+/** gPagAntecipado do item (grupo VD, NT 2025.002 v1.60): gRefNFe/refNFe, até 99. */
+export function buildPagAntecipadoItem(chaves?: readonly string[]): string {
+  if (!chaves || chaves.length === 0) return '';
+  if (chaves.length > 99) throw new NFeError('pagamentosAntecipados: no máximo 99 notas');
+  return tagGroup('gPagAntecipado', chaves.map((c) => tagGroup('gRefNFe', tag('refNFe', c))).join(''));
+}
+
+/** identProd (grupo LC): tpIdentProd?, cIdentProd*, indAutomotor?. */
+export function buildIdentificacaoProduto(prod: ProdutoProps): string {
+  const id = prod.identificacaoProduto;
+  if (!id) return '';
   return tagGroup(
-    'DFeReferenciado',
-    tag('chaveAcesso', dfe.chaveAcesso) +
-      tag('nItem', dfe.numeroItem !== undefined ? String(dfe.numeroItem) : undefined)
+    'identProd',
+    tag('tpIdentProd', id.tipo) +
+      tag('cIdentProd', id.codigo) +
+      tag('indAutomotor', id.automotor !== undefined ? String(id.automotor) : undefined)
   );
 }

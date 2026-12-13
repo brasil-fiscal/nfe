@@ -485,6 +485,31 @@ vinculacaoPagamentos: [                 // gPgtoVinc (split payment, ate 99)
 antecipado (`tipoNotaDebito: '06'` ou `tpOperGov` 4), `icmsPrevistoPagamentoAntecipado`
 gera o grupo `ICMSPrevistoPagtoAntecip` no lugar do `icms`.
 
+### QR Code v3 da NFC-e (NT 2025.001)
+
+Sem `cIdToken`/`csc` a NFC-e sai com o QR Code **v3**, que dispensa o CSC
+(`?p=chave|3|tpAmb`). Em contingencia (`tipoEmissao: 9`) a URL leva dia da emissao,
+vNF, destinatario e a assinatura RSA-SHA1 feita com o proprio certificado. Com CSC
+configurado o padrao continua v2; `qrCodeVersao: 3` forca a v3. Emitente pessoa
+fisica (`emitente.cpf`) usa sempre a v3, como exige a SEFAZ.
+
+### Emitente pessoa fisica
+
+`emitente.cpf` no lugar de `emitente.cnpj` (ex.: produtor rural). A chave de acesso
+leva o CPF completado com zeros, e cancelamento/CC-e aceitam o CPF no campo `cnpj`.
+
+### Leiaute completo (PL_010i)
+
+O builder cobre todos os grupos do XSD PL_010i v1.02, incluindo nota de credito e
+debito (`finalidade` 5 e 6), `codigoIndicadorOperacao` (cIndOp), documentos anteriores
+na compra governamental, Suframa/identificacao adicional/contranota do emitente,
+CIB-Obras do destinatario, nDPI, `identificacaoProduto` (IMEI, RENAVAM...), venda de
+bens de capital (`bemMovelUsado` 2/3 com `reducaoBaseCalculo`), `pDevTrib`,
+`transicaoArt408`, `cbsAreaIncentivada`, `dataPerda`, `declaracaoPagamento`
+(constantes `DECLARACAO_PAGAMENTO_FORNECEDOR*`), varios `dfeReferenciado` com
+`tributoPerda`, pagamento antecipado por item e `provedorAssinatura` (infPAA, assinado
+pelo builder com `chavePrivadaEmitente`). O `nfeSchema` (zod) cobre todos os campos.
+
 ### Contribuinte exclusivo do IBS/CBS (sem IE)
 
 NT 2026.007: quem nao e contribuinte do ICMS (ex.: prestador de servicos vendendo

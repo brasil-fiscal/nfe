@@ -1,5 +1,6 @@
 import { z } from 'zod/v4';
 import { enderecoSchema } from './endereco-schema';
+import { identificacaoAdicionalSchema } from './produto-detalhes-schema';
 
 export const destinatarioSchema = z
   .object({
@@ -12,7 +13,9 @@ export const destinatarioSchema = z
     inscricaoSuframa: z.string().min(8).max(9).optional(),
     inscricaoMunicipal: z.string().min(1).max(15).optional(),
     indicadorIE: z.literal(1).or(z.literal(2)).or(z.literal(9)),
-    endereco: enderecoSchema
+    endereco: enderecoSchema,
+    cibObra: z.string().length(12).optional(),
+    identificacaoAdicional: identificacaoAdicionalSchema.optional()
   })
   .refine((data) => data.cpf || data.cnpj || data.idEstrangeiro, {
     message: 'Destinatario deve ter CPF, CNPJ ou idEstrangeiro'

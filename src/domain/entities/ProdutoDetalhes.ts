@@ -290,6 +290,21 @@ export type DFeReferenciadoProps = {
   readonly chaveAcesso: string;
   /** nItem — numero do item no documento referenciado. */
   readonly numeroItem?: number;
+  /**
+   * indRefPerda — tributo a estornar na nota de débito de perda em estoque
+   * (tpNFDebito 07): 1 IBS/CBS, 2 ICMS, 3 IBS/CBS e ICMS.
+   */
+  readonly tributoPerda?: 1 | 2 | 3;
+};
+
+/** identProd — identificação individual do produto (NT 2025.002 v1.60, grupo LC). */
+export type IdentificacaoProdutoProps = {
+  /** tpIdentProd: 01 RENAVAM, 02 TIE/PRPM, 03 RAB, 04 IMEI, 05 número de série, 90 rastreamento, 91 outra, 99 sem controle. */
+  readonly tipo?: '01' | '02' | '03' | '04' | '05' | '90' | '91' | '99';
+  /** cIdentProd — código de identificação (2 a 50 caracteres; o XSD aceita um). */
+  readonly codigo?: string;
+  /** indAutomotor — 0 não é veículo automotor, 1 veículo automotor. */
+  readonly automotor?: 0 | 1;
 };
 
 /**

@@ -11,7 +11,8 @@ import {
   EmbalagemProps,
   ImpostoDevolvidoProps,
   DFeReferenciadoProps,
-  ObservacaoItemProps
+  ObservacaoItemProps,
+  IdentificacaoProdutoProps
 } from './ProdutoDetalhes';
 import { IBSCBSProps } from './IbsCbs';
 
@@ -319,7 +320,20 @@ export type ProdutoProps = {
    * indBemMovelUsado — marca o item como bem movel usado. O XSD so aceita o
    * valor '1', entao aqui e booleano: `true` emite a tag, `false` a omite.
    */
-  readonly bemMovelUsado?: boolean;
+  /**
+   * indBemMovelUsado: `true`/1 aquisição ou revenda de bem móvel usado (art. 171);
+   * 2 venda de bens de capital usados (art. 406); 3 revenda de bens de capital (art. 407).
+   */
+  readonly bemMovelUsado?: boolean | 1 | 2 | 3;
+  /** nDPI — Demonstrativo de Produto Internado (ZFM), formato AAAANNNNNNNNNND. */
+  readonly numeroDPI?: string;
+  /** identProd — identificação do produto (alternativa aos grupos de veículo, medicamento etc.). */
+  readonly identificacaoProduto?: IdentificacaoProdutoProps;
+  /**
+   * gPagAntecipado do item (grupo VD) — chaves das NF-e de antecipação de pagamento
+   * abatidas por este item. Até 99.
+   */
+  readonly pagamentosAntecipados?: readonly string[];
   /**
    * vUnComLiq — valor unitário líquido, sem tributos (NT 2026.008). Quando informado,
    * sai junto o vProdLiq (`valorTotalLiquido`, ou unitário × quantidade).
@@ -366,7 +380,8 @@ export type ProdutoProps = {
   readonly observacaoItem?: ObservacaoItemProps;
   /** vItem — valor do item, quando difere de vProd. */
   readonly valorItem?: number;
-  readonly dfeReferenciado?: DFeReferenciadoProps;
+  /** DFeReferenciado — um, ou vários (até 99) na nota de débito de perda em estoque. */
+  readonly dfeReferenciado?: DFeReferenciadoProps | readonly DFeReferenciadoProps[];
 };
 
 /**

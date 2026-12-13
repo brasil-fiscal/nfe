@@ -338,7 +338,7 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 
 **Objetivo:** Adequacao a novas normas tecnicas da SEFAZ.
 
-- [ ] QR Code v3 (NT 2025.001) — formato simplificado que dispensa CSC para emissao online
+- [x] QR Code v3 (NT 2025.001) — online sem CSC e contingencia com assinatura RSA-SHA1
 - [x] Grupo IBS/CBS na emissao (item gIBSCBS + total IBSCBSTot) — tributacao integral CST 000, valores por aliquota configuravel
 - [x] Regimes especiais no item IBS/CBS (diferimento gDif, reducao gRed, monofasico, credito presumido)
 - [ ] Eventos IBS/CBS (NT 2026.011) — pagamento integral, isencao ZFM, apropiacao de credito presumido (XSDs do PL_010i ja em `schemas/`)
@@ -351,8 +351,10 @@ XSD oficial sao emitidos, com teste de validacao XSD por grupo.
 - [x] Simples Nacional no IBS/CBS: tpRegimeIBSCBS, cAtivSN, gTribSN (NT 2026.005)
 - [x] Vinculacao com a transacao de pagamento: gPgtoVinc (NT 2026.006)
 - [ ] Evento 110300 (vinculacao de pagamento) e 110001 (cancelamento de evento)
-- [ ] Campos novos da NT 2025.002 v1.60 (identProd, gPagAntecipado, gRedBC, gIdentificacaoAdicional, ...)
-- [ ] finNFe 5 (nota de credito) e 6 (nota de debito)
+- [x] Campos novos da NT 2025.002 v1.60 — builder cobre 100% dos caminhos do PL_010i
+- [x] Emitente pessoa fisica (CPF)
+- [x] Schemas zod cobrindo todos os campos das entidades
+- [x] finNFe 5 (nota de credito) e 6 (nota de debito)
 - [ ] ECONF — Conciliacao Financeira (110750/110751), o evento pelo qual a liquidacao
       e amarrada a nota no split payment (XSDs ja no pacote; falta implementar)
 - [ ] Protocolacao de Eventos — gerar `procEventoNFe` e `procInutNFe` (juntar XML com retorno SEFAZ)

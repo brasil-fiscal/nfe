@@ -46,7 +46,11 @@ function regimesDoEnte(ente: EnteTributanteProps): string {
 
   const devTrib =
     ente.tributoDevolvido !== undefined
-      ? tagGroup('gDevTrib', tag('vDevTrib', formatNumber(ente.tributoDevolvido, 2)))
+      ? tagGroup(
+          'gDevTrib',
+          tag('pDevTrib', ente.percentualDevolucao !== undefined ? formatNumber(ente.percentualDevolucao, 4) : undefined) +
+            tag('vDevTrib', formatNumber(ente.tributoDevolvido, 2))
+        )
       : '';
 
   const red = ente.reducao
@@ -78,12 +82,26 @@ function grupoEnte(
   tagAliquota: 'pIBSUF' | 'pIBSMun' | 'pCBS',
   tagValor: 'vIBSUF' | 'vIBSMun' | 'vCBS',
   ente: EnteTributanteProps,
-  base: number
+  base: number,
+  ibs?: IBSCBSProps
 ): string {
+  // Só na CBS: indTransicao408 logo após o pCBS e gALCZFMCBS antes do vCBS.
+  const cbs = nome === 'gCBS' && ibs;
+  const zfm = cbs ? ibs.cbsAreaIncentivada : undefined;
   return tagGroup(
     nome,
     tag(tagAliquota, formatNumber(ente.aliquota, 4)) +
+      (cbs && ibs.transicaoArt408 ? tag('indTransicao408', '1') : '') +
       regimesDoEnte(ente) +
+      (zfm
+        ? tagGroup(
+            'gALCZFMCBS',
+            tag('tpALCZFMCBS', String(zfm.tipo)) +
+              tag('nProcSuframa', zfm.processoSuframa) +
+              tag('pAliqEfetRegCBS', formatNumber(zfm.aliquotaEfetivaRegular, 4)) +
+              tag('vTribRegCBS', formatNumber(zfm.valorRegular, 2))
+          )
+        : '') +
       tag(tagValor, formatNumber(valorDoEnte(ente, base), 2))
   );
 }
@@ -291,10 +309,17 @@ export function buildIBSCBS(prod: ProdutoProps): string {
     principal = tagGroup(
       'gIBSCBS',
       tag('vBC', formatNumber(base, 2)) +
+        (ibs.reducaoBaseCalculo
+          ? tagGroup(
+              'gRedBC',
+              tag('vRedBCIBS', ibs.reducaoBaseCalculo.valorIbs !== undefined ? formatNumber(ibs.reducaoBaseCalculo.valorIbs, 2) : undefined) +
+                tag('vRedBCCBS', ibs.reducaoBaseCalculo.valorCbs !== undefined ? formatNumber(ibs.reducaoBaseCalculo.valorCbs, 2) : undefined)
+            )
+          : '') +
         grupoEnte('gIBSUF', 'pIBSUF', 'vIBSUF', ibsUf, base) +
         grupoEnte('gIBSMun', 'pIBSMun', 'vIBSMun', ibsMun, base) +
         tag('vIBS', formatNumber(vIbsUf + vIbsMun, 2)) +
-        grupoEnte('gCBS', 'pCBS', 'vCBS', cbs, base) +
+        grupoEnte('gCBS', 'pCBS', 'vCBS', cbs, base, ibs) +
         tribRegular +
         tribCompraGov
     );
@@ -322,7 +347,8 @@ export function buildIBSCBS(prod: ProdutoProps): string {
     ? tagGroup(
         'gEstornoCred',
         tag('vIBSEstCred', formatNumber(ibs.estornoCredito.valorIbs, 2)) +
-          tag('vCBSEstCred', formatNumber(ibs.estornoCredito.valorCbs, 2))
+          tag('vCBSEstCred', formatNumber(ibs.estornoCredito.valorCbs, 2)) +
+          tag('dPerda', ibs.estornoCredito.dataPerda)
       )
     : '';
 
@@ -332,6 +358,7 @@ export function buildIBSCBS(prod: ProdutoProps): string {
         'gCredPresOper',
         tag('vBCCredPres', formatNumber(ibs.creditoPresumido.baseCalculo, 2)) +
           tag('cCredPres', ibs.creditoPresumido.codigo) +
+          tag('xDecPag', ibs.creditoPresumido.declaracaoPagamento) +
           creditoPresumidoEnte('gIBSCredPres', ibs.creditoPresumido.ibs) +
           creditoPresumidoEnte('gCBSCredPres', ibs.creditoPresumido.cbs)
       )

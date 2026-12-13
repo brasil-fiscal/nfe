@@ -16,6 +16,11 @@ const COND_USO_CCE =
   'quantidade, valor da operacao ou da prestacao; II - a correcao de dados cadastrais que ' +
   'implique mudanca do remetente ou do destinatario; III - a data de emissao ou de saida.';
 
+/** Autor do evento: CPF (11 dígitos, emitente pessoa física) ou CNPJ. */
+export function tagAutor(documento: string): string {
+  return /^\d{11}$/.test(documento) ? `<CPF>${documento}</CPF>` : `<CNPJ>${documento}</CNPJ>`;
+}
+
 /**
  * Monta XML de evento de cancelamento (110111) — SEM envelope SOAP.
  * Precisa ser assinado antes de envolver no SOAP.
@@ -36,7 +41,7 @@ export function buildCancelamentoXml(
     `<infEvento Id="${id}">`,
     `<cOrgao>${cOrgao}</cOrgao>`,
     `<tpAmb>${tpAmb}</tpAmb>`,
-    `<CNPJ>${cnpj}</CNPJ>`,
+    tagAutor(cnpj),
     `<chNFe>${chNFe}</chNFe>`,
     `<dhEvento>${dhEvento}</dhEvento>`,
     '<tpEvento>110111</tpEvento>',
@@ -73,7 +78,7 @@ export function buildCartaCorrecaoXml(
     `<infEvento Id="${id}">`,
     `<cOrgao>${cOrgao}</cOrgao>`,
     `<tpAmb>${tpAmb}</tpAmb>`,
-    `<CNPJ>${cnpj}</CNPJ>`,
+    tagAutor(cnpj),
     `<chNFe>${chNFe}</chNFe>`,
     `<dhEvento>${dhEvento}</dhEvento>`,
     '<tpEvento>110110</tpEvento>',

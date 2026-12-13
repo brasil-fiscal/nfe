@@ -6,7 +6,7 @@ import { NFeProps } from '@nfe/domain/entities/NFe';
 import { TransmitResult, NFeEnvironment } from '@nfe/core/types';
 import { SefazRejectError } from '@nfe/shared/errors/SefazRejectError';
 import { getSefazUrl, SefazEnvironment } from '@nfe/shared/constants/sefaz-urls';
-import { buildNFCeQRCodeUrl, buildInfNFeSupl } from '@nfe/shared/helpers/nfce-qrcode';
+import { buildNFCeQRCodeUrl, buildNFCeQRCodeUrlV3, buildInfNFeSupl } from '@nfe/shared/helpers/nfce-qrcode';
 import { getNFCeQRCodeUrl, getNFCeConsultaUrl } from '@nfe/shared/constants/nfce-urls';
 import {
   buildAutorizacaoEnvelope,
@@ -26,12 +26,24 @@ type TransmitDeps = {
   readonly uf: string;
   readonly cIdToken?: string;
   readonly csc?: string;
+  /** Versão do QR Code da NFC-e. Default: 2 com CSC; 3 sem CSC ou com emitente CPF. */
+  readonly qrCodeVersao?: 2 | 3;
   /** Força a SVRS (NT 2026.007); sem ele, vale a ausência da IE do emitente na NF-e. */
   readonly contribuinteExclusivoIbsCbs?: boolean;
 };
 
 function toSefazEnv(env: NFeEnvironment): SefazEnvironment {
   return env === 'homologation' ? 'homologacao' : 'producao';
+}
+
+/**
+ * Versão do QR Code da NFC-e: a configurada; senão 3 para emitente CPF (a v2 é
+ * rejeitada para pessoa física, regra ZX02-222) ou sem CSC; senão 2.
+ */
+export function versaoQrCode(configurada: 2 | 3 | undefined, nfe: NFeProps, temCsc: boolean): 2 | 3 {
+  if (nfe.emitente?.cpf) return 3;
+  if (configurada) return configurada;
+  return temCsc ? 2 : 3;
 }
 
 export class TransmitNFeUseCase {
@@ -59,8 +71,12 @@ export class TransmitNFeUseCase {
     const url = getSefazUrl(uf, sefazEnv, service, exclusivo);
 
     // NFC-e: insere infNFeSupl ANTES do envio (apos Signature, antes de </NFe>)
-    if (modelo === '65' && cIdToken && csc) {
-      signedXml = this.insertInfNFeSuplBeforeSend(signedXml, nfe, sefazEnv, uf, cIdToken, csc);
+    if (modelo === '65') {
+      const versao = versaoQrCode(this.deps.qrCodeVersao, nfe, Boolean(cIdToken && csc));
+      signedXml =
+        versao === 3
+          ? this.insertInfNFeSuplV3(signedXml, nfe, sefazEnv, uf, cert.privateKey)
+          : this.insertInfNFeSuplBeforeSend(signedXml, nfe, sefazEnv, uf, cIdToken ?? '', csc ?? '');
     }
 
     const envelope = buildAutorizacaoEnvelope(signedXml);
@@ -103,6 +119,30 @@ export class TransmitNFeUseCase {
       protNFe +
       '</nfeProc>'
     );
+  }
+
+  /** QR Code v3 (NT 2025.001): sem CSC; na contingência, assinado com a chave do certificado. */
+  private insertInfNFeSuplV3(
+    signedXml: string,
+    nfe: NFeProps,
+    sefazEnv: SefazEnvironment,
+    uf: string,
+    chavePrivadaPem: string
+  ): string {
+    const chNFe = signedXml.match(/Id="NFe([0-9A-Z]{44})"/)?.[1];
+    if (!chNFe) return signedXml;
+    const qrCodeUrl = buildNFCeQRCodeUrlV3({
+      urlQRCode: getNFCeQRCodeUrl(uf, sefazEnv),
+      chNFe,
+      tpAmb: String(nfe.identificacao.ambiente ?? 2) as '1' | '2',
+      tpEmis: nfe.identificacao.tipoEmissao ?? 1,
+      dhEmi: signedXml.match(/<dhEmi>([^<]+)<\/dhEmi>/)?.[1],
+      vNF: signedXml.match(/<vNF>([^<]+)<\/vNF>/)?.[1],
+      destinatario: nfe.destinatario,
+      chavePrivadaPem
+    });
+    const infNFeSupl = buildInfNFeSupl(qrCodeUrl, getNFCeConsultaUrl(uf, sefazEnv));
+    return signedXml.replace('<Signature', infNFeSupl + '<Signature');
   }
 
   private insertInfNFeSuplBeforeSend(

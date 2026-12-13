@@ -18,6 +18,16 @@ import {
   DECLARACAO_PAGAMENTO_FORNECEDOR_SEM_ACENTO
 } from '@nfe/domain/entities/IbsCbs';
 import { z } from 'zod/v4';
+import { gtinValido, SEM_GTIN } from '@nfe/shared/helpers/gtin';
+
+/** cEAN/cEANTrib: "SEM GTIN" ou GTIN-8/12/13/14 com dígito verificador válido. */
+function gtinSchema(campo: string, regra: string): z.ZodType<string> {
+  return z
+    .string()
+    .refine((v) => v === '' || v === SEM_GTIN || gtinValido(v), {
+      message: `${campo}: GTIN invalido (digito verificador ou tamanho) — regra ${regra}`
+    });
+}
 
 export const icmsSchema = z.object({
   origem: z.int().min(0).max(8),
@@ -379,8 +389,11 @@ export const produtoSchema = z.object({
   valorFrete: z.number().min(0).optional(),
   valorSeguro: z.number().min(0).optional(),
   outrasDespesas: z.number().min(0).optional(),
-  ean: z.string().max(14).optional(),
-  eanTributavel: z.string().max(14).optional(),
+  ean: gtinSchema('cEAN', 'I03-10 (611)').optional(),
+  eanTributavel: gtinSchema('cEANTrib', 'I12-10 (612)').optional(),
+  unidadeTributavel: z.string().min(1).max(6).optional(),
+  quantidadeTributavel: z.number().positive().optional(),
+  valorUnitarioTributavel: z.number().min(0).optional(),
   icms: icmsSchema.optional(),
   pis: pisSchema,
   cofins: cofinsSchema,

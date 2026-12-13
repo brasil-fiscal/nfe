@@ -27,6 +27,14 @@ export type { ConsultaCadastroInput } from './application/use-cases/ConsultaCada
 export { ConsultaReciboUseCase } from './application/use-cases/ConsultaReciboUseCase';
 export type { ConsultaReciboComProc } from './application/use-cases/ConsultaReciboUseCase';
 export { CscUseCase } from './application/use-cases/CscUseCase';
+export { ConsultaGtinUseCase, URL_CONSULTA_GTIN } from './application/use-cases/ConsultaGtinUseCase';
+export { gtinValido, digitoGtin, normalizarGtin, prefixoGs1, SEM_GTIN } from './shared/helpers/gtin';
+export {
+  TabelaIbpt,
+  calcularTributosAproximados,
+  aplicarTributosAproximados
+} from './shared/helpers/ibpt';
+export type { AliquotasIbpt, TributosAproximados, TributosItem } from './shared/helpers/ibpt';
 export { ValidarNFeRecebidaUseCase } from './application/use-cases/ValidarNFeRecebidaUseCase';
 export type {
   ValidacaoNFeRecebida,

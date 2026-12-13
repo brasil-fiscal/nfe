@@ -329,3 +329,38 @@ export function protocolarSePossivel(montar: () => string): string | undefined {
     return undefined;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Consulta GTIN no Cadastro Centralizado de GTIN (ccgConsGTIN, NT 2022.001)
+// ---------------------------------------------------------------------------
+
+export function buildConsGTIN(gtin: string): string {
+  if (!/^(\d{8}|\d{12,14})$/.test(gtin ?? '')) {
+    throw new NFeError('Consulta GTIN: informe GTIN de 8, 12, 13 ou 14 digitos');
+  }
+  return `<consGTIN versao="1.00" xmlns="${NFE_NAMESPACE}"><GTIN>${gtin}</GTIN></consGTIN>`;
+}
+
+export type ConsultaGtinResult = {
+  /** 9490 = consulta realizada. */
+  readonly cStat: string;
+  readonly xMotivo: string;
+  readonly gtin?: string;
+  /** 8, 12, 13 ou 14. */
+  readonly tipo?: string;
+  readonly descricao?: string;
+  readonly ncm?: string;
+  readonly cest: readonly string[];
+};
+
+export function parseRetConsGTIN(body: string): ConsultaGtinResult {
+  return {
+    cStat: exigirCStat(body, 'consulta GTIN'),
+    xMotivo: tag(body, 'xMotivo') ?? '',
+    gtin: tag(body, 'GTIN'),
+    tipo: tag(body, 'tpGTIN'),
+    descricao: tag(body, 'xProd'),
+    ncm: tag(body, 'NCM'),
+    cest: (body.match(/<CEST>(\d{7})<\/CEST>/g) ?? []).map((c) => c.replace(/<\/?CEST>/g, ''))
+  };
+}

@@ -382,13 +382,16 @@ Funcionalidades planejadas sem fase definida.
 - `@brasil-fiscal/mdfe` — MDFe (Manifesto Eletronico de Documentos Fiscais)
 - `@brasil-fiscal/nfse` — NFSe (Nota Fiscal de Servico Eletronica) — Padrao Nacional (ADN), API REST
 
-### Transparencia Fiscal (Lei 12.741/2012)
-- Helper `calcularTributosAproximados(produtos, tabelaIBPT)` que calcula valor aproximado dos tributos por NCM
-- Integracao com tabela IBPT (atualizada semestralmente)
-- Gera texto automatico para `informacoesFisco`: "Valor Aprox dos Tributos R$ X.XXX,XX (XX,XX%) Fonte: IBPT"
+### Transparencia Fiscal (Lei 12.741/2012) — feito
+- [x] `TabelaIbpt.fromCsv()` le o CSV do IBPT; `calcularTributosAproximados()` e
+      `aplicarTributosAproximados()` preenchem vTotTrib (item e total) e o texto no infCpl
 
-### Validacao GTIN
-- Validacao de check digit do codigo EAN/GTIN dos produtos
+### GTIN — feito
+- [x] Digito verificador de cEAN/cEANTrib (I03-10/I12-10), cEANTrib herda o cEAN na mesma
+      unidade, regras I12-30/I12-40 com o codigo no erro (NT 2021.003)
+- [x] Unidade tributavel propria: `unidadeTributavel`, `quantidadeTributavel`, `valorUnitarioTributavel`
+- [x] Consulta ao CCG (`core.consultarGtin`, NT 2022.001)
+- [ ] Prefixo GS1 (I03-20/I12-20, so AM e BA): falta a "Tabela Prefixo GS1" do portal
 
 ---
 

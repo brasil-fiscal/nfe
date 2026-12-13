@@ -292,6 +292,25 @@ pela chave tambem. NFC-e nao usa SVC (contingencia offline, `tipoEmissao: 9`).
 **XML protocolado:** cancelamento, CC-e, manifestacao, `core.eventos.*` e inutilizacao devolvem
 `xmlProtocolado` (`procEventoNFe` / `ProcInutNFe`), o XML a guardar.
 
+### GTIN, unidade tributavel e tributos aproximados (IBPT)
+
+```typescript
+// GTIN: digito verificador validado; cEANTrib = cEAN quando a unidade e a mesma
+{ ...produto, ean: '7894900011517' }
+
+// Venda em caixa, tributacao por unidade
+{ ...produto, unidade: 'CX', quantidade: 2, ean: '17894900011514',
+  unidadeTributavel: 'UN', quantidadeTributavel: 24, eanTributavel: '7894900011517' }
+
+// Consulta ao Cadastro Centralizado de GTIN
+const g = await nfe.consultarGtin('7894900011517'); // { descricao, ncm, cest }
+
+// Lei 12.741: vTotTrib por item/total + texto no infCpl
+import { TabelaIbpt, aplicarTributosAproximados } from '@brasil-fiscal/nfe';
+const ibpt = TabelaIbpt.fromCsv(readFileSync('TabelaIBPTaxMT26.2.A.csv', 'latin1'));
+await nfe.transmitir(aplicarTributosAproximados(nota, ibpt));
+```
+
 ### Validar NF-e recebida
 
 ```typescript

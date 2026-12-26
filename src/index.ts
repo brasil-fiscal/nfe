@@ -168,6 +168,16 @@ export type {
   ValidationError
 } from '@brasil-fiscal/core';
 export type { XmlBuilder } from './contracts/XmlBuilder';
+export type {
+  XmlParser,
+  NFeParsed,
+  ProtocoloNFeParsed,
+  TotaisIcmsParsed,
+  SuplementarNFCeParsed,
+  EventoParsed,
+  EventoDetalheParsed,
+  EventoRetornoParsed
+} from './contracts/XmlParser';
 
 // Infrastructure (re-exported from @brasil-fiscal/core)
 export {
@@ -176,6 +186,7 @@ export {
   NodeHttpSefazTransport
 } from '@brasil-fiscal/core';
 export { DefaultXmlBuilder } from './infra/xml/DefaultXmlBuilder';
+export { DefaultXmlParser, parseNFe, parseEvento } from './infra/xml/DefaultXmlParser';
 export { XsdSchemaValidator } from './infra/schema/XsdSchemaValidator';
 export type {
   SchemaDocument,

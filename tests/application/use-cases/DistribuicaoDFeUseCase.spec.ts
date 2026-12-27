@@ -63,8 +63,11 @@ describe('DistribuicaoDFeUseCase', () => {
     it('deve retornar documentos quando cStat 138', async () => {
       const doc = makeDocZip('000000000000001', 'resNFe_v1.01.xsd', '<resNFe>teste</resNFe>');
       const response = buildSoapDistResponse(
-        '138', 'Documento localizado',
-        '000000000000001', '000000000000050', doc
+        '138',
+        'Documento localizado',
+        '000000000000001',
+        '000000000000050',
+        doc
       );
 
       const useCase = createUseCase(response);
@@ -78,9 +81,7 @@ describe('DistribuicaoDFeUseCase', () => {
     });
 
     it('deve retornar vazio quando cStat 137 (nenhum documento)', async () => {
-      const response = buildSoapDistResponse(
-        '137', 'Nenhum documento localizado'
-      );
+      const response = buildSoapDistResponse('137', 'Nenhum documento localizado');
 
       const useCase = createUseCase(response);
       const result = await useCase.consultarPorNSU('12345678000195', 'MT');
@@ -90,9 +91,7 @@ describe('DistribuicaoDFeUseCase', () => {
     });
 
     it('deve lancar SefazRejectError para cStat diferente de 137/138', async () => {
-      const response = buildSoapDistResponse(
-        '656', 'Consumo indevido'
-      );
+      const response = buildSoapDistResponse('656', 'Consumo indevido');
 
       const useCase = createUseCase(response);
 
@@ -162,8 +161,11 @@ describe('DistribuicaoDFeUseCase', () => {
     it('deve retornar documento quando cStat 138', async () => {
       const doc = makeDocZip('000000000000001', 'procNFe_v4.00.xsd', '<procNFe>nfe</procNFe>');
       const response = buildSoapDistResponse(
-        '138', 'Documento localizado',
-        '000000000000001', '000000000000001', doc
+        '138',
+        'Documento localizado',
+        '000000000000001',
+        '000000000000001',
+        doc
       );
 
       const useCase = createUseCase(response);
@@ -182,6 +184,79 @@ describe('DistribuicaoDFeUseCase', () => {
         (err: unknown) => {
           assert.ok(err instanceof NFeError);
           assert.ok(err.message.includes('Chave de acesso invalida'));
+          return true;
+        }
+      );
+    });
+  });
+
+  describe('consultarPorNSUEspecifico', () => {
+    it('deve enviar consNSU e retornar documento localizado (cStat 138)', async () => {
+      let sentXml = '';
+      const doc = makeDocZip('000000000000042', 'procNFe_v4.00.xsd', '<nfeProc>ok</nfeProc>');
+      const certificate: CertificateProvider = { load: async () => fakeCert };
+      const transport: SefazTransport = {
+        send: async (req) => {
+          sentXml = req.xml;
+          return {
+            xml: buildSoapDistResponse(
+              '138',
+              'Documento localizado',
+              '000000000000042',
+              '000000000000050',
+              doc
+            ),
+            statusCode: 200
+          };
+        }
+      };
+
+      const useCase = new DistribuicaoDFeUseCase({
+        certificate,
+        transport,
+        environment: 'homologation'
+      });
+
+      const result = await useCase.consultarPorNSUEspecifico('12345678000195', 'MT', '42');
+
+      assert.ok(sentXml.includes('<consNSU><NSU>000000000000042</NSU></consNSU>'));
+      assert.equal(result.cStat, '138');
+      assert.equal(result.documentos.length, 1);
+      assert.equal(result.documentos[0].tipo, 'procNFe');
+    });
+
+    it('deve aceitar CPF de 11 digitos em consultarPorNSUEspecifico', async () => {
+      let sentXml = '';
+      const certificate: CertificateProvider = { load: async () => fakeCert };
+      const transport: SefazTransport = {
+        send: async (req) => {
+          sentXml = req.xml;
+          return {
+            xml: buildSoapDistResponse('137', 'Nenhum documento localizado'),
+            statusCode: 200
+          };
+        }
+      };
+
+      const useCase = new DistribuicaoDFeUseCase({
+        certificate,
+        transport,
+        environment: 'homologation'
+      });
+
+      const result = await useCase.consultarPorNSUEspecifico('12345678909', 'MT', '10');
+      assert.ok(sentXml.includes('<CPF>12345678909</CPF>'));
+      assert.equal(result.cStat, '137');
+    });
+
+    it('deve lancar NFeError para NSU invalido', async () => {
+      const useCase = createUseCase('');
+
+      await assert.rejects(
+        () => useCase.consultarPorNSUEspecifico('12345678000195', 'MT', 'abc'),
+        (err: unknown) => {
+          assert.ok(err instanceof NFeError);
+          assert.ok(err.message.includes('NSU invalido'));
           return true;
         }
       );

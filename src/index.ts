@@ -186,7 +186,19 @@ export type {
 export { TransmitNFeUseCase } from './application/use-cases/TransmitNFeUseCase';
 export { ConsultProtocolUseCase } from './application/use-cases/ConsultProtocolUseCase';
 export { DistribuicaoDFeUseCase } from './application/use-cases/DistribuicaoDFeUseCase';
-export type { DistribuicaoResult, DFeDocument } from './application/use-cases/DistribuicaoDFeUseCase';
+export type {
+  DistribuicaoResult,
+  DFeDocument,
+  DFeDocumentTipo,
+  ResumoNFe,
+  ResumoEvento
+} from './application/use-cases/DistribuicaoDFeUseCase';
+export {
+  parseResNFe,
+  parseResEvento,
+  classificarSchemaDFe
+} from './infra/sefaz/distribuicao-parser';
+export type { SituacaoResumoNFe } from './infra/sefaz/distribuicao-parser';
 export { CancelaNFeUseCase } from './application/use-cases/CancelaNFeUseCase';
 export type { EventoResult } from './application/use-cases/CancelaNFeUseCase';
 export { CartaCorrecaoUseCase } from './application/use-cases/CartaCorrecaoUseCase';

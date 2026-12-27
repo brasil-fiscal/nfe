@@ -475,28 +475,43 @@ export class NFeCore {
     });
   }
 
-  async distribuicaoPorNSU(
-    cnpj: string,
-    ultNSU?: string
-  ): Promise<DistribuicaoResult> {
+  /**
+   * Consulta documentos fiscais a partir de um NSU (distNSU).
+   * Aceita CNPJ (14 posicoes) ou CPF (11 digitos).
+   */
+  async distribuicaoPorNSU(documento: string, ultNSU?: string): Promise<DistribuicaoResult> {
     const useCase = new DistribuicaoDFeUseCase({
       certificate: this.certificate,
       transport: this.transport,
       environment: this.environment
     });
-    return useCase.consultarPorNSU(cnpj, this.uf, ultNSU);
+    return useCase.consultarPorNSU(documento, this.uf, ultNSU);
   }
 
-  async distribuicaoPorChave(
-    cnpj: string,
-    chaveAcesso: string
-  ): Promise<DistribuicaoResult> {
+  /**
+   * Consulta um documento fiscal especifico pelo seu NSU (consNSU).
+   * Aceita CNPJ (14 posicoes) ou CPF (11 digitos).
+   */
+  async distribuicaoPorNSUEspecifico(documento: string, nsu: string): Promise<DistribuicaoResult> {
     const useCase = new DistribuicaoDFeUseCase({
       certificate: this.certificate,
       transport: this.transport,
       environment: this.environment
     });
-    return useCase.consultarPorChave(cnpj, this.uf, chaveAcesso);
+    return useCase.consultarPorNSUEspecifico(documento, this.uf, nsu);
+  }
+
+  /**
+   * Consulta um documento fiscal especifico pela chave de acesso (consChNFe).
+   * Aceita CNPJ (14 posicoes) ou CPF (11 digitos).
+   */
+  async distribuicaoPorChave(documento: string, chaveAcesso: string): Promise<DistribuicaoResult> {
+    const useCase = new DistribuicaoDFeUseCase({
+      certificate: this.certificate,
+      transport: this.transport,
+      environment: this.environment
+    });
+    return useCase.consultarPorChave(documento, this.uf, chaveAcesso);
   }
 
   /**

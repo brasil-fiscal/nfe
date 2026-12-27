@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import {
   buildDistNSUEnvelope,
+  buildConsNSUEnvelope,
   buildConsChNFeEnvelope,
   parseDistribuicaoResponse,
   decompressDocZip
@@ -29,6 +30,28 @@ describe('distribuicao-soap', () => {
     it('deve manter ultNSU com 15 digitos se ja completo', () => {
       const envelope = buildDistNSUEnvelope('12345678000195', '51', '1', '000000000012345');
       assert.ok(envelope.includes('<ultNSU>000000000012345</ultNSU>'));
+    });
+
+    it('deve emitir tag <CPF> quando documento tiver 11 digitos', () => {
+      const envelope = buildDistNSUEnvelope('12345678909', '51', '2', '0');
+      assert.ok(envelope.includes('<CPF>12345678909</CPF>'));
+      assert.ok(!envelope.includes('<CNPJ>'));
+    });
+  });
+
+  describe('buildConsNSUEnvelope', () => {
+    it('deve gerar envelope SOAP com consNSU e preencher NSU com 15 digitos', () => {
+      const envelope = buildConsNSUEnvelope('12345678000195', '51', '2', '75');
+
+      assert.ok(envelope.includes('<distDFeInt versao="1.01"'));
+      assert.ok(envelope.includes('<CNPJ>12345678000195</CNPJ>'));
+      assert.ok(envelope.includes('<consNSU><NSU>000000000000075</NSU></consNSU>'));
+    });
+
+    it('deve aceitar CPF em buildConsNSUEnvelope', () => {
+      const envelope = buildConsNSUEnvelope('12345678909', '51', '1', '1');
+      assert.ok(envelope.includes('<CPF>12345678909</CPF>'));
+      assert.ok(envelope.includes('<consNSU><NSU>000000000000001</NSU></consNSU>'));
     });
   });
 
@@ -109,10 +132,9 @@ describe('distribuicao-soap', () => {
     });
 
     it('deve lancar erro se resposta sem cStat', () => {
-      assert.throws(
-        () => parseDistribuicaoResponse('<retDistDFeInt></retDistDFeInt>'),
-        { message: /sem cStat/ }
-      );
+      assert.throws(() => parseDistribuicaoResponse('<retDistDFeInt></retDistDFeInt>'), {
+        message: /sem cStat/
+      });
     });
 
     it('deve incluir ultNSU e maxNSU padrao quando ausentes', () => {
@@ -121,6 +143,90 @@ describe('distribuicao-soap', () => {
 
       assert.equal(result.ultNSU, '000000000000000');
       assert.equal(result.maxNSU, '000000000000000');
+    });
+
+    it('deve extrair tpAmb, verAplic, dhResp e parsear resNFe/resEvento automaticamente', () => {
+      const resNFeXml = [
+        '<resNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.01">',
+        '<chNFe>51240412345678000195550010000000011234567890</chNFe>',
+        '<CNPJ>12345678000195</CNPJ>',
+        '<xNome>EMPRESA EXEMPLO LTDA</xNome>',
+        '<IE>123456789</IE>',
+        '<dhEmi>2026-03-10T10:00:00-03:00</dhEmi>',
+        '<tpNF>1</tpNF>',
+        '<vNF>999.90</vNF>',
+        '<dhRecbto>2026-03-10T10:01:00-03:00</dhRecbto>',
+        '<nProt>151260000000111</nProt>',
+        '<cSitNFe>1</cSitNFe>',
+        '</resNFe>'
+      ].join('');
+      const resEventoXml = [
+        '<resEvento xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.01">',
+        '<cOrgao>51</cOrgao>',
+        '<CNPJ>12345678000195</CNPJ>',
+        '<chNFe>51240412345678000195550010000000011234567890</chNFe>',
+        '<dhEvento>2026-03-10T11:00:00-03:00</dhEvento>',
+        '<tpEvento>210210</tpEvento>',
+        '<nSeqEvento>1</nSeqEvento>',
+        '<xEvento>Ciencia da Operacao</xEvento>',
+        '<dhRecbto>2026-03-10T11:00:05-03:00</dhRecbto>',
+        '<nProt>151260000000222</nProt>',
+        '</resEvento>'
+      ].join('');
+
+      const b64NFe = gzipSync(Buffer.from(resNFeXml, 'utf-8')).toString('base64');
+      const b64Ev = gzipSync(Buffer.from(resEventoXml, 'utf-8')).toString('base64');
+
+      // Testa atributos invertidos (schema antes de NSU), aspas simples e quebra de linha no base64
+      const body = [
+        '<retDistDFeInt xmlns="http://www.portalfiscal.inf.br/nfe" versao="1.01">',
+        '<tpAmb>1</tpAmb>',
+        '<verAplic>1.7.0</verAplic>',
+        '<cStat>138</cStat>',
+        '<xMotivo>Documento(s) localizado(s)</xMotivo>',
+        '<dhResp>2026-03-10T12:00:00-03:00</dhResp>',
+        '<ultNSU>000000000000010</ultNSU>',
+        '<maxNSU>000000000000010</maxNSU>',
+        '<loteDistDFeInt>',
+        `<docZip schema='resNFe_v1.01.xsd' NSU='000000000000009'>\n${b64NFe}\n</docZip>`,
+        `<docZip schema="resEvento_v1.01.xsd">${b64Ev}</docZip>`,
+        '</loteDistDFeInt>',
+        '</retDistDFeInt>'
+      ].join('');
+
+      const result = parseDistribuicaoResponse(body);
+
+      assert.equal(result.tpAmb, '1');
+      assert.equal(result.verAplic, '1.7.0');
+      assert.equal(result.dhResp, '2026-03-10T12:00:00-03:00');
+      assert.equal(result.documentos.length, 2);
+
+      assert.equal(result.documentos[0].nsu, '000000000000009');
+      assert.equal(result.documentos[0].tipo, 'resNFe');
+      assert.equal(result.documentos[0].resNFe?.valorTotal, 999.9);
+      assert.equal(result.documentos[0].resNFe?.nomeEmitente, 'EMPRESA EXEMPLO LTDA');
+
+      assert.equal(result.documentos[1].nsu, '');
+      assert.equal(result.documentos[1].tipo, 'resEvento');
+      assert.equal(result.documentos[1].resEvento?.tipoEvento, '210210');
+      assert.equal(result.documentos[1].resEvento?.descricao, 'Ciencia da Operacao');
+    });
+
+    it('deve preencher erroDescompactacao quando docZip estiver corrompido', () => {
+      const body = [
+        '<retDistDFeInt>',
+        '<cStat>138</cStat>',
+        '<xMotivo>Documento localizado</xMotivo>',
+        '<loteDistDFeInt>',
+        '<docZip NSU="000000000000001" schema="procNFe_v4.00.xsd">NAO_E_GZIP</docZip>',
+        '</loteDistDFeInt>',
+        '</retDistDFeInt>'
+      ].join('');
+
+      const result = parseDistribuicaoResponse(body);
+      assert.equal(result.documentos.length, 1);
+      assert.equal(result.documentos[0].tipo, 'procNFe');
+      assert.ok(result.documentos[0].erroDescompactacao);
     });
   });
 });
